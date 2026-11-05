@@ -21,5 +21,28 @@
       "feeFacts": 7
     },
     "note": "Directory sources: ROR v2.14-2026-10-06; Hipo sha256:4c8b526235db. 32,210 records, 24,825 university-scope, 3 source-checked profiles."
+  },
+  {
+    "at": "2026-11-05T12:23:38.636Z",
+    "sources": [
+      {
+        "id": "ror",
+        "release": "v2.9 (2026-06-23)",
+        "retrievedAt": "2026-11-05"
+      },
+      {
+        "id": "hipo",
+        "release": "snapshot sha256:d768c8ae740a",
+        "retrievedAt": "2026-11-05"
+      }
+    ],
+    "totals": {
+      "records": 26590,
+      "universityScope": 20744,
+      "sourceChecked": 3,
+      "programs": 4,
+      "feeFacts": 7
+    },
+    "note": "Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:d768c8ae740a. 26,590 records, 20,744 university-scope, 3 source-checked profiles."
   }
 ]

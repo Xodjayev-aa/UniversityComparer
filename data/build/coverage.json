@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-17T06:01:38.055Z",
-  "directoryAsOf": "2026-10-06",
+  "generatedAt": "2026-11-05T12:23:38.636Z",
+  "directoryAsOf": "2026-06-23",
   "sources": [
     {
       "id": "ror",
@@ -9,8 +9,8 @@
       "url": "https://ror.readme.io/docs/data-dump",
       "license": "CC0 1.0 Universal",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "retrievedAt": "2026-10-17",
-      "release": "v2.14 (2026-10-06)",
+      "retrievedAt": "2026-11-05",
+      "release": "v2.9 (2026-06-23)",
       "use": "Discovery: institution names, aliases, local-script names, country, city, website, domains and coordinates.",
       "limitations": "ROR is a research-organisation identifier registry, not a university or accreditation register. Its “education” type includes non-university organisations. It records no programmes, fees, deadlines or accreditation status."
     },
@@ -21,26 +21,26 @@
       "url": "https://github.com/Hipo/university-domains-list",
       "license": "MIT",
       "licenseUrl": "https://github.com/Hipo/university-domains-list/blob/master/LICENSE.txt",
-      "retrievedAt": "2026-10-17",
-      "release": "sha256:4c8b526235db",
+      "retrievedAt": "2026-11-05",
+      "release": "snapshot sha256:d768c8ae740a",
       "use": "Discovery: community-maintained university/college name, country and domain listings.",
       "limitations": "Community-maintained and not authoritative. It is not complete, does not prove university status or accreditation, includes some non-university institutions, and has no programme, fee or deadline data."
     }
   ],
   "totals": {
-    "records": 32210,
-    "universityScope": 24825,
-    "educationScope": 7385,
+    "records": 26590,
+    "universityScope": 20744,
+    "educationScope": 5846,
     "sourceChecked": 3,
     "programs": 4,
     "feeFacts": 7,
     "deadlineFacts": 4,
     "recognitionFacts": 2,
     "countries": 224,
-    "universityCountries": 223,
-    "cities": 8734,
-    "recordsWithCity": 30174,
-    "withDomains": 21433,
+    "universityCountries": 222,
+    "cities": 7656,
+    "recordsWithCity": 24450,
+    "withDomains": 15830,
     "curatedFacts": 42,
     "officialSourcePages": 15,
     "officialSourceDomains": 4,
@@ -52,8 +52,8 @@
       "code": "AF",
       "name": "Afghanistan",
       "region": "Asia",
-      "records": 73,
-      "universityRecords": 73,
+      "records": 65,
+      "universityRecords": 64,
       "sourceChecked": 0
     },
     {
@@ -68,16 +68,16 @@
       "code": "AL",
       "name": "Albania",
       "region": "Europe",
-      "records": 38,
-      "universityRecords": 35,
+      "records": 36,
+      "universityRecords": 33,
       "sourceChecked": 0
     },
     {
       "code": "DZ",
       "name": "Algeria",
       "region": "Africa",
-      "records": 128,
-      "universityRecords": 73,
+      "records": 129,
+      "universityRecords": 76,
       "sourceChecked": 0
     },
     {
@@ -100,16 +100,8 @@
       "code": "AO",
       "name": "Angola",
       "region": "Africa",
-      "records": 35,
-      "universityRecords": 33,
-      "sourceChecked": 0
-    },
-    {
-      "code": "AI",
-      "name": "Anguilla",
-      "region": "Americas",
-      "records": 1,
-      "universityRecords": 1,
+      "records": 30,
+      "universityRecords": 28,
       "sourceChecked": 0
     },
     {
@@ -124,16 +116,16 @@
       "code": "AR",
       "name": "Argentina",
       "region": "Americas",
-      "records": 193,
-      "universityRecords": 139,
+      "records": 189,
+      "universityRecords": 137,
       "sourceChecked": 0
     },
     {
       "code": "AM",
       "name": "Armenia",
       "region": "Asia",
-      "records": 26,
-      "universityRecords": 24,
+      "records": 24,
+      "universityRecords": 23,
       "sourceChecked": 0
     },
     {
@@ -148,15 +140,15 @@
       "code": "AU",
       "name": "Australia",
       "region": "Oceania",
-      "records": 153,
-      "universityRecords": 114,
+      "records": 148,
+      "universityRecords": 113,
       "sourceChecked": 0
     },
     {
       "code": "AT",
       "name": "Austria",
       "region": "Europe",
-      "records": 116,
+      "records": 115,
       "universityRecords": 89,
       "sourceChecked": 0
     },
@@ -164,15 +156,15 @@
       "code": "AZ",
       "name": "Azerbaijan",
       "region": "Asia",
-      "records": 59,
-      "universityRecords": 47,
+      "records": 52,
+      "universityRecords": 43,
       "sourceChecked": 0
     },
     {
       "code": "BS",
       "name": "Bahamas",
       "region": "Americas",
-      "records": 5,
+      "records": 4,
       "universityRecords": 4,
       "sourceChecked": 0
     },
@@ -180,16 +172,16 @@
       "code": "BH",
       "name": "Bahrain",
       "region": "Asia",
-      "records": 18,
-      "universityRecords": 18,
+      "records": 17,
+      "universityRecords": 17,
       "sourceChecked": 0
     },
     {
       "code": "BD",
       "name": "Bangladesh",
       "region": "Asia",
-      "records": 221,
-      "universityRecords": 196,
+      "records": 202,
+      "universityRecords": 180,
       "sourceChecked": 0
     },
     {
@@ -212,7 +204,7 @@
       "code": "BE",
       "name": "Belgium",
       "region": "Europe",
-      "records": 115,
+      "records": 109,
       "universityRecords": 63,
       "sourceChecked": 0
     },
@@ -228,7 +220,7 @@
       "code": "BJ",
       "name": "Benin",
       "region": "Africa",
-      "records": 24,
+      "records": 23,
       "universityRecords": 19,
       "sourceChecked": 0
     },
@@ -252,8 +244,8 @@
       "code": "BO",
       "name": "Bolivia",
       "region": "Americas",
-      "records": 60,
-      "universityRecords": 58,
+      "records": 61,
+      "universityRecords": 59,
       "sourceChecked": 0
     },
     {
@@ -268,8 +260,8 @@
       "code": "BA",
       "name": "Bosnia and Herzegovina",
       "region": "Europe",
-      "records": 30,
-      "universityRecords": 28,
+      "records": 28,
+      "universityRecords": 26,
       "sourceChecked": 0
     },
     {
@@ -284,8 +276,8 @@
       "code": "BR",
       "name": "Brazil",
       "region": "Americas",
-      "records": 615,
-      "universityRecords": 416,
+      "records": 585,
+      "universityRecords": 405,
       "sourceChecked": 0
     },
     {
@@ -300,8 +292,8 @@
       "code": "BN",
       "name": "Brunei",
       "region": "Asia",
-      "records": 14,
-      "universityRecords": 7,
+      "records": 4,
+      "universityRecords": 4,
       "sourceChecked": 0
     },
     {
@@ -340,8 +332,8 @@
       "code": "KH",
       "name": "Cambodia",
       "region": "Asia",
-      "records": 63,
-      "universityRecords": 53,
+      "records": 47,
+      "universityRecords": 39,
       "sourceChecked": 0
     },
     {
@@ -356,8 +348,8 @@
       "code": "CA",
       "name": "Canada",
       "region": "Americas",
-      "records": 435,
-      "universityRecords": 302,
+      "records": 429,
+      "universityRecords": 299,
       "sourceChecked": 1
     },
     {
@@ -380,8 +372,8 @@
       "code": "TD",
       "name": "Chad",
       "region": "Africa",
-      "records": 9,
-      "universityRecords": 9,
+      "records": 8,
+      "universityRecords": 8,
       "sourceChecked": 0
     },
     {
@@ -396,16 +388,16 @@
       "code": "CN",
       "name": "China",
       "region": "Asia",
-      "records": 3340,
-      "universityRecords": 3222,
+      "records": 1313,
+      "universityRecords": 1220,
       "sourceChecked": 0
     },
     {
       "code": "CO",
       "name": "Colombia",
       "region": "Americas",
-      "records": 235,
-      "universityRecords": 187,
+      "records": 233,
+      "universityRecords": 186,
       "sourceChecked": 0
     },
     {
@@ -444,8 +436,8 @@
       "code": "CU",
       "name": "Cuba",
       "region": "Americas",
-      "records": 40,
-      "universityRecords": 36,
+      "records": 39,
+      "universityRecords": 35,
       "sourceChecked": 0
     },
     {
@@ -460,8 +452,8 @@
       "code": "CY",
       "name": "Cyprus",
       "region": "Europe",
-      "records": 53,
-      "universityRecords": 44,
+      "records": 48,
+      "universityRecords": 43,
       "sourceChecked": 0
     },
     {
@@ -500,7 +492,7 @@
       "code": "DO",
       "name": "Dominican Republic",
       "region": "Americas",
-      "records": 38,
+      "records": 37,
       "universityRecords": 36,
       "sourceChecked": 0
     },
@@ -508,16 +500,16 @@
       "code": "CD",
       "name": "DR Congo",
       "region": "Africa",
-      "records": 71,
-      "universityRecords": 50,
+      "records": 69,
+      "universityRecords": 47,
       "sourceChecked": 0
     },
     {
       "code": "EC",
       "name": "Ecuador",
       "region": "Americas",
-      "records": 114,
-      "universityRecords": 105,
+      "records": 103,
+      "universityRecords": 94,
       "sourceChecked": 0
     },
     {
@@ -604,8 +596,8 @@
       "code": "FR",
       "name": "France",
       "region": "Europe",
-      "records": 641,
-      "universityRecords": 354,
+      "records": 639,
+      "universityRecords": 358,
       "sourceChecked": 0
     },
     {
@@ -636,24 +628,24 @@
       "code": "GE",
       "name": "Georgia",
       "region": "Asia",
-      "records": 72,
-      "universityRecords": 62,
+      "records": 71,
+      "universityRecords": 61,
       "sourceChecked": 0
     },
     {
       "code": "DE",
       "name": "Germany",
       "region": "Europe",
-      "records": 747,
-      "universityRecords": 570,
+      "records": 745,
+      "universityRecords": 572,
       "sourceChecked": 0
     },
     {
       "code": "GH",
       "name": "Ghana",
       "region": "Africa",
-      "records": 132,
-      "universityRecords": 122,
+      "records": 128,
+      "universityRecords": 118,
       "sourceChecked": 0
     },
     {
@@ -668,8 +660,8 @@
       "code": "GR",
       "name": "Greece",
       "region": "Europe",
-      "records": 70,
-      "universityRecords": 43,
+      "records": 68,
+      "universityRecords": 41,
       "sourceChecked": 0
     },
     {
@@ -692,8 +684,8 @@
       "code": "GP",
       "name": "Guadeloupe",
       "region": "Americas",
-      "records": 3,
-      "universityRecords": 3,
+      "records": 2,
+      "universityRecords": 2,
       "sourceChecked": 0
     },
     {
@@ -716,8 +708,8 @@
       "code": "GN",
       "name": "Guinea",
       "region": "Africa",
-      "records": 13,
-      "universityRecords": 7,
+      "records": 11,
+      "universityRecords": 6,
       "sourceChecked": 0
     },
     {
@@ -740,7 +732,7 @@
       "code": "HT",
       "name": "Haiti",
       "region": "Americas",
-      "records": 17,
+      "records": 16,
       "universityRecords": 14,
       "sourceChecked": 0
     },
@@ -764,8 +756,8 @@
       "code": "HK",
       "name": "Hong Kong",
       "region": "Asia",
-      "records": 29,
-      "universityRecords": 25,
+      "records": 28,
+      "universityRecords": 24,
       "sourceChecked": 0
     },
     {
@@ -773,7 +765,7 @@
       "name": "Hungary",
       "region": "Europe",
       "records": 94,
-      "universityRecords": 74,
+      "universityRecords": 73,
       "sourceChecked": 0
     },
     {
@@ -788,63 +780,63 @@
       "code": "IN",
       "name": "India",
       "region": "Asia",
-      "records": 2385,
-      "universityRecords": 1783,
+      "records": 1980,
+      "universityRecords": 1459,
       "sourceChecked": 0
     },
     {
       "code": "ID",
       "name": "Indonesia",
       "region": "Asia",
-      "records": 2232,
-      "universityRecords": 1206,
+      "records": 936,
+      "universityRecords": 739,
       "sourceChecked": 0
     },
     {
       "code": "IR",
       "name": "Iran",
       "region": "Asia",
-      "records": 407,
-      "universityRecords": 381,
+      "records": 393,
+      "universityRecords": 374,
       "sourceChecked": 0
     },
     {
       "code": "IQ",
       "name": "Iraq",
       "region": "Asia",
-      "records": 140,
-      "universityRecords": 134,
+      "records": 139,
+      "universityRecords": 135,
       "sourceChecked": 0
     },
     {
       "code": "IE",
       "name": "Ireland",
       "region": "Europe",
-      "records": 56,
-      "universityRecords": 42,
+      "records": 57,
+      "universityRecords": 43,
       "sourceChecked": 0
     },
     {
       "code": "IL",
       "name": "Israel",
       "region": "Asia",
-      "records": 71,
-      "universityRecords": 57,
+      "records": 69,
+      "universityRecords": 55,
       "sourceChecked": 0
     },
     {
       "code": "IT",
       "name": "Italy",
       "region": "Europe",
-      "records": 278,
-      "universityRecords": 196,
+      "records": 275,
+      "universityRecords": 197,
       "sourceChecked": 0
     },
     {
       "code": "CI",
       "name": "Ivory Coast",
       "region": "Africa",
-      "records": 19,
+      "records": 18,
       "universityRecords": 13,
       "sourceChecked": 0
     },
@@ -852,16 +844,16 @@
       "code": "JM",
       "name": "Jamaica",
       "region": "Americas",
-      "records": 9,
-      "universityRecords": 9,
+      "records": 10,
+      "universityRecords": 10,
       "sourceChecked": 0
     },
     {
       "code": "JP",
       "name": "Japan",
       "region": "Asia",
-      "records": 1705,
-      "universityRecords": 1346,
+      "records": 1620,
+      "universityRecords": 1265,
       "sourceChecked": 0
     },
     {
@@ -876,24 +868,24 @@
       "code": "KZ",
       "name": "Kazakhstan",
       "region": "Asia",
-      "records": 112,
-      "universityRecords": 94,
+      "records": 110,
+      "universityRecords": 93,
       "sourceChecked": 0
     },
     {
       "code": "KE",
       "name": "Kenya",
       "region": "Africa",
-      "records": 94,
-      "universityRecords": 83,
+      "records": 90,
+      "universityRecords": 80,
       "sourceChecked": 0
     },
     {
       "code": "XK",
       "name": "Kosovo",
       "region": "Europe",
-      "records": 15,
-      "universityRecords": 13,
+      "records": 13,
+      "universityRecords": 12,
       "sourceChecked": 0
     },
     {
@@ -916,16 +908,16 @@
       "code": "LA",
       "name": "Laos",
       "region": "Asia",
-      "records": 11,
-      "universityRecords": 10,
+      "records": 4,
+      "universityRecords": 4,
       "sourceChecked": 0
     },
     {
       "code": "LV",
       "name": "Latvia",
       "region": "Europe",
-      "records": 52,
-      "universityRecords": 41,
+      "records": 50,
+      "universityRecords": 40,
       "sourceChecked": 0
     },
     {
@@ -956,8 +948,8 @@
       "code": "LY",
       "name": "Libya",
       "region": "Africa",
-      "records": 59,
-      "universityRecords": 46,
+      "records": 46,
+      "universityRecords": 37,
       "sourceChecked": 0
     },
     {
@@ -996,39 +988,39 @@
       "code": "MG",
       "name": "Madagascar",
       "region": "Africa",
-      "records": 18,
-      "universityRecords": 12,
+      "records": 16,
+      "universityRecords": 11,
       "sourceChecked": 0
     },
     {
       "code": "MW",
       "name": "Malawi",
       "region": "Africa",
-      "records": 16,
-      "universityRecords": 15,
+      "records": 15,
+      "universityRecords": 14,
       "sourceChecked": 0
     },
     {
       "code": "MY",
       "name": "Malaysia",
       "region": "Asia",
-      "records": 722,
-      "universityRecords": 504,
+      "records": 198,
+      "universityRecords": 188,
       "sourceChecked": 0
     },
     {
       "code": "MV",
       "name": "Maldives",
       "region": "Asia",
-      "records": 8,
-      "universityRecords": 7,
+      "records": 7,
+      "universityRecords": 6,
       "sourceChecked": 0
     },
     {
       "code": "ML",
       "name": "Mali",
       "region": "Africa",
-      "records": 11,
+      "records": 10,
       "universityRecords": 8,
       "sourceChecked": 0
     },
@@ -1036,8 +1028,8 @@
       "code": "MT",
       "name": "Malta",
       "region": "Europe",
-      "records": 13,
-      "universityRecords": 7,
+      "records": 12,
+      "universityRecords": 8,
       "sourceChecked": 0
     },
     {
@@ -1052,7 +1044,7 @@
       "code": "MR",
       "name": "Mauritania",
       "region": "Africa",
-      "records": 5,
+      "records": 4,
       "universityRecords": 3,
       "sourceChecked": 0
     },
@@ -1076,16 +1068,16 @@
       "code": "MX",
       "name": "Mexico",
       "region": "Americas",
-      "records": 741,
-      "universityRecords": 662,
+      "records": 704,
+      "universityRecords": 629,
       "sourceChecked": 0
     },
     {
       "code": "FM",
       "name": "Micronesia",
       "region": "Oceania",
-      "records": 2,
-      "universityRecords": 2,
+      "records": 1,
+      "universityRecords": 1,
       "sourceChecked": 0
     },
     {
@@ -1132,24 +1124,24 @@
       "code": "MA",
       "name": "Morocco",
       "region": "Africa",
-      "records": 118,
-      "universityRecords": 46,
+      "records": 119,
+      "universityRecords": 48,
       "sourceChecked": 0
     },
     {
       "code": "MZ",
       "name": "Mozambique",
       "region": "Africa",
-      "records": 27,
-      "universityRecords": 26,
+      "records": 26,
+      "universityRecords": 25,
       "sourceChecked": 0
     },
     {
       "code": "MM",
       "name": "Myanmar",
       "region": "Asia",
-      "records": 128,
-      "universityRecords": 120,
+      "records": 75,
+      "universityRecords": 70,
       "sourceChecked": 0
     },
     {
@@ -1164,16 +1156,16 @@
       "code": "NP",
       "name": "Nepal",
       "region": "Asia",
-      "records": 75,
-      "universityRecords": 45,
+      "records": 66,
+      "universityRecords": 40,
       "sourceChecked": 0
     },
     {
       "code": "NC",
       "name": "New Caledonia",
       "region": "Oceania",
-      "records": 3,
-      "universityRecords": 2,
+      "records": 2,
+      "universityRecords": 1,
       "sourceChecked": 0
     },
     {
@@ -1204,8 +1196,8 @@
       "code": "NG",
       "name": "Nigeria",
       "region": "Africa",
-      "records": 349,
-      "universityRecords": 331,
+      "records": 318,
+      "universityRecords": 300,
       "sourceChecked": 0
     },
     {
@@ -1228,7 +1220,7 @@
       "code": "MK",
       "name": "North Macedonia",
       "region": "Europe",
-      "records": 23,
+      "records": 22,
       "universityRecords": 18,
       "sourceChecked": 0
     },
@@ -1244,24 +1236,24 @@
       "code": "NO",
       "name": "Norway",
       "region": "Europe",
-      "records": 78,
-      "universityRecords": 48,
+      "records": 80,
+      "universityRecords": 50,
       "sourceChecked": 0
     },
     {
       "code": "OM",
       "name": "Oman",
       "region": "Asia",
-      "records": 38,
-      "universityRecords": 37,
+      "records": 35,
+      "universityRecords": 35,
       "sourceChecked": 0
     },
     {
       "code": "PK",
       "name": "Pakistan",
       "region": "Asia",
-      "records": 303,
-      "universityRecords": 275,
+      "records": 293,
+      "universityRecords": 266,
       "sourceChecked": 0
     },
     {
@@ -1284,48 +1276,48 @@
       "code": "PA",
       "name": "Panama",
       "region": "Americas",
-      "records": 37,
-      "universityRecords": 35,
+      "records": 38,
+      "universityRecords": 36,
       "sourceChecked": 0
     },
     {
       "code": "PG",
       "name": "Papua New Guinea",
       "region": "Oceania",
-      "records": 7,
-      "universityRecords": 7,
+      "records": 6,
+      "universityRecords": 6,
       "sourceChecked": 0
     },
     {
       "code": "PY",
       "name": "Paraguay",
       "region": "Americas",
-      "records": 40,
-      "universityRecords": 36,
+      "records": 39,
+      "universityRecords": 35,
       "sourceChecked": 0
     },
     {
       "code": "PE",
       "name": "Peru",
       "region": "Americas",
-      "records": 137,
-      "universityRecords": 122,
+      "records": 134,
+      "universityRecords": 121,
       "sourceChecked": 0
     },
     {
       "code": "PH",
       "name": "Philippines",
       "region": "Asia",
-      "records": 892,
-      "universityRecords": 704,
+      "records": 309,
+      "universityRecords": 260,
       "sourceChecked": 0
     },
     {
       "code": "PL",
       "name": "Poland",
       "region": "Europe",
-      "records": 405,
-      "universityRecords": 276,
+      "records": 403,
+      "universityRecords": 275,
       "sourceChecked": 0
     },
     {
@@ -1340,23 +1332,23 @@
       "code": "PR",
       "name": "Puerto Rico",
       "region": "Americas",
-      "records": 46,
-      "universityRecords": 43,
+      "records": 45,
+      "universityRecords": 42,
       "sourceChecked": 0
     },
     {
       "code": "QA",
       "name": "Qatar",
       "region": "Asia",
-      "records": 33,
-      "universityRecords": 18,
+      "records": 32,
+      "universityRecords": 17,
       "sourceChecked": 0
     },
     {
       "code": "RE",
       "name": "Réunion",
       "region": "Africa",
-      "records": 3,
+      "records": 2,
       "universityRecords": 1,
       "sourceChecked": 0
     },
@@ -1364,24 +1356,24 @@
       "code": "RO",
       "name": "Romania",
       "region": "Europe",
-      "records": 129,
-      "universityRecords": 104,
+      "records": 127,
+      "universityRecords": 103,
       "sourceChecked": 0
     },
     {
       "code": "RU",
       "name": "Russia",
       "region": "Europe",
-      "records": 956,
-      "universityRecords": 609,
+      "records": 954,
+      "universityRecords": 608,
       "sourceChecked": 0
     },
     {
       "code": "RW",
       "name": "Rwanda",
       "region": "Africa",
-      "records": 29,
-      "universityRecords": 24,
+      "records": 28,
+      "universityRecords": 23,
       "sourceChecked": 0
     },
     {
@@ -1393,11 +1385,19 @@
       "sourceChecked": 0
     },
     {
+      "code": "PM",
+      "name": "Saint Pierre and Miquelon",
+      "region": "Americas",
+      "records": 1,
+      "universityRecords": 0,
+      "sourceChecked": 0
+    },
+    {
       "code": "WS",
       "name": "Samoa",
       "region": "Oceania",
-      "records": 3,
-      "universityRecords": 3,
+      "records": 2,
+      "universityRecords": 2,
       "sourceChecked": 0
     },
     {
@@ -1420,8 +1420,8 @@
       "code": "SA",
       "name": "Saudi Arabia",
       "region": "Asia",
-      "records": 89,
-      "universityRecords": 85,
+      "records": 88,
+      "universityRecords": 84,
       "sourceChecked": 0
     },
     {
@@ -1436,8 +1436,8 @@
       "code": "RS",
       "name": "Serbia",
       "region": "Europe",
-      "records": 49,
-      "universityRecords": 25,
+      "records": 47,
+      "universityRecords": 24,
       "sourceChecked": 0
     },
     {
@@ -1460,8 +1460,8 @@
       "code": "SG",
       "name": "Singapore",
       "region": "Asia",
-      "records": 122,
-      "universityRecords": 52,
+      "records": 49,
+      "universityRecords": 34,
       "sourceChecked": 0
     },
     {
@@ -1484,8 +1484,8 @@
       "code": "SI",
       "name": "Slovenia",
       "region": "Europe",
-      "records": 67,
-      "universityRecords": 17,
+      "records": 65,
+      "universityRecords": 15,
       "sourceChecked": 0
     },
     {
@@ -1500,31 +1500,31 @@
       "code": "SO",
       "name": "Somalia",
       "region": "Africa",
-      "records": 53,
-      "universityRecords": 48,
+      "records": 48,
+      "universityRecords": 44,
       "sourceChecked": 0
     },
     {
       "code": "ZA",
       "name": "South Africa",
       "region": "Africa",
-      "records": 74,
-      "universityRecords": 44,
+      "records": 72,
+      "universityRecords": 43,
       "sourceChecked": 0
     },
     {
       "code": "KR",
       "name": "South Korea",
       "region": "Asia",
-      "records": 421,
-      "universityRecords": 390,
+      "records": 423,
+      "universityRecords": 391,
       "sourceChecked": 0
     },
     {
       "code": "SS",
       "name": "South Sudan",
       "region": "Africa",
-      "records": 11,
+      "records": 10,
       "universityRecords": 10,
       "sourceChecked": 0
     },
@@ -1532,8 +1532,8 @@
       "code": "ES",
       "name": "Spain",
       "region": "Europe",
-      "records": 238,
-      "universityRecords": 169,
+      "records": 229,
+      "universityRecords": 162,
       "sourceChecked": 0
     },
     {
@@ -1564,8 +1564,8 @@
       "code": "SD",
       "name": "Sudan",
       "region": "Africa",
-      "records": 68,
-      "universityRecords": 63,
+      "records": 65,
+      "universityRecords": 60,
       "sourceChecked": 0
     },
     {
@@ -1596,16 +1596,16 @@
       "code": "CH",
       "name": "Switzerland",
       "region": "Europe",
-      "records": 198,
-      "universityRecords": 120,
+      "records": 193,
+      "universityRecords": 116,
       "sourceChecked": 0
     },
     {
       "code": "SY",
       "name": "Syria",
       "region": "Asia",
-      "records": 39,
-      "universityRecords": 35,
+      "records": 37,
+      "universityRecords": 33,
       "sourceChecked": 0
     },
     {
@@ -1613,15 +1613,15 @@
       "name": "Taiwan",
       "region": "Asia",
       "records": 176,
-      "universityRecords": 166,
+      "universityRecords": 167,
       "sourceChecked": 0
     },
     {
       "code": "TJ",
       "name": "Tajikistan",
       "region": "Asia",
-      "records": 24,
-      "universityRecords": 20,
+      "records": 23,
+      "universityRecords": 19,
       "sourceChecked": 0
     },
     {
@@ -1636,8 +1636,8 @@
       "code": "TH",
       "name": "Thailand",
       "region": "Asia",
-      "records": 239,
-      "universityRecords": 213,
+      "records": 166,
+      "universityRecords": 150,
       "sourceChecked": 0
     },
     {
@@ -1652,7 +1652,7 @@
       "code": "NL",
       "name": "The Netherlands",
       "region": "Europe",
-      "records": 147,
+      "records": 148,
       "universityRecords": 92,
       "sourceChecked": 0
     },
@@ -1660,8 +1660,8 @@
       "code": "TL",
       "name": "Timor-Leste",
       "region": "Oceania",
-      "records": 12,
-      "universityRecords": 8,
+      "records": 5,
+      "universityRecords": 3,
       "sourceChecked": 0
     },
     {
@@ -1692,16 +1692,16 @@
       "code": "TN",
       "name": "Tunisia",
       "region": "Africa",
-      "records": 75,
-      "universityRecords": 36,
+      "records": 72,
+      "universityRecords": 35,
       "sourceChecked": 0
     },
     {
       "code": "TR",
       "name": "Türkiye",
       "region": "Asia",
-      "records": 247,
-      "universityRecords": 227,
+      "records": 246,
+      "universityRecords": 228,
       "sourceChecked": 0
     },
     {
@@ -1732,16 +1732,16 @@
       "code": "UG",
       "name": "Uganda",
       "region": "Africa",
-      "records": 61,
-      "universityRecords": 54,
+      "records": 59,
+      "universityRecords": 52,
       "sourceChecked": 0
     },
     {
       "code": "UA",
       "name": "Ukraine",
       "region": "Europe",
-      "records": 338,
-      "universityRecords": 243,
+      "records": 330,
+      "universityRecords": 240,
       "sourceChecked": 0
     },
     {
@@ -1756,32 +1756,32 @@
       "code": "GB",
       "name": "United Kingdom",
       "region": "Europe",
-      "records": 648,
-      "universityRecords": 510,
+      "records": 637,
+      "universityRecords": 504,
       "sourceChecked": 1
     },
     {
       "code": "US",
       "name": "United States",
       "region": "Americas",
-      "records": 4636,
-      "universityRecords": 3542,
+      "records": 4619,
+      "universityRecords": 3546,
       "sourceChecked": 0
     },
     {
       "code": "UY",
       "name": "Uruguay",
       "region": "Americas",
-      "records": 19,
-      "universityRecords": 14,
+      "records": 18,
+      "universityRecords": 13,
       "sourceChecked": 0
     },
     {
       "code": "UZ",
       "name": "Uzbekistan",
       "region": "Asia",
-      "records": 137,
-      "universityRecords": 99,
+      "records": 125,
+      "universityRecords": 90,
       "sourceChecked": 1
     },
     {
@@ -1804,8 +1804,8 @@
       "code": "VN",
       "name": "Vietnam",
       "region": "Asia",
-      "records": 274,
-      "universityRecords": 231,
+      "records": 198,
+      "universityRecords": 178,
       "sourceChecked": 0
     },
     {
@@ -1820,16 +1820,16 @@
       "code": "YE",
       "name": "Yemen",
       "region": "Asia",
-      "records": 61,
-      "universityRecords": 59,
+      "records": 55,
+      "universityRecords": 54,
       "sourceChecked": 0
     },
     {
       "code": "ZM",
       "name": "Zambia",
       "region": "Africa",
-      "records": 30,
-      "universityRecords": 27,
+      "records": 28,
+      "universityRecords": 25,
       "sourceChecked": 0
     },
     {
@@ -1842,16 +1842,16 @@
     }
   ],
   "gaps": [
-    "This is not a complete world register. It contains 32,210 directory records from the sources listed below; other universities and education organisations are certainly missing.",
-    "Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 24,825 university-scope records (under 0.1%). The rest are discovery records only.",
-    "Directory inclusion is not university status, accreditation or degree-granting authority. 7,385 education records are kept in the broader “education” scope because they are neither in the Hipo university directory nor named like a university.",
+    "This is not a complete world register. It contains 26,590 directory records from the sources listed below; other universities and education organisations are certainly missing.",
+    "Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 20,744 university-scope records (under 0.1%). The rest are discovery records only.",
+    "Directory inclusion is not university status, accreditation or degree-granting authority. 5,846 education records are kept in the broader “education” scope because they are neither in the Hipo university directory nor named like a university.",
     "“University scope” combines the community Hipo university directory with a multilingual name heuristic for ROR records. It can include organisations that are not universities and can miss universities with unusual names.",
     "Hipo is a community-maintained directory, not an official register. It may contain non-university institutions and may be out of date. Its entries are labelled as community directory listings.",
     "A record needs a row in ROR or Hipo. Institutions absent from both are not listed even when they have an official website; for example, Webster University in Tashkent was confirmed to exist during verification but is not in this build.",
     "No currency conversion is applied in this release. Fees are shown in their original currency and cannot be compared across currencies without a dated exchange-rate source.",
     "Recognition and accreditation are shown only where an official university or authority page was read. Absence of a recognition entry is not evidence that an institution is unaccredited (2 records currently have one or more entries).",
-    "Cities are missing for 2,036 records. No city is inferred from a domain, a postal address or another institution.",
-    "8,734 distinct city strings are recorded; these are source spellings, not a normalised world city list.",
+    "Cities are missing for 2,140 records. No city is inferred from a domain, a postal address or another institution.",
+    "7,656 distinct city strings are recorded; these are source spellings, not a normalised world city list.",
     "Programme catalogues are selective samples of official pages. A missing programme is not a finding that it is not offered, and a listed programme does not guarantee admission.",
     "Former names are included only when a source names them. Local-script and alternate names come from the directory sources and are not complete.",
     "Deadline dates can change and are shown with the source's own wording and the date the page was read. UniScope does not monitor pages continuously.",
@@ -1881,6 +1881,29 @@
         "feeFacts": 7
       },
       "note": "Directory sources: ROR v2.14-2026-10-06; Hipo sha256:4c8b526235db. 32,210 records, 24,825 university-scope, 3 source-checked profiles."
+    },
+    {
+      "at": "2026-11-05T12:23:38.636Z",
+      "sources": [
+        {
+          "id": "ror",
+          "release": "v2.9 (2026-06-23)",
+          "retrievedAt": "2026-11-05"
+        },
+        {
+          "id": "hipo",
+          "release": "snapshot sha256:d768c8ae740a",
+          "retrievedAt": "2026-11-05"
+        }
+      ],
+      "totals": {
+        "records": 26590,
+        "universityScope": 20744,
+        "sourceChecked": 3,
+        "programs": 4,
+        "feeFacts": 7
+      },
+      "note": "Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:d768c8ae740a. 26,590 records, 20,744 university-scope, 3 source-checked profiles."
     }
   ]
 }
