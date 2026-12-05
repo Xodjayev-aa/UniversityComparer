@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-05T12:23:38.636Z",
+  "generatedAt": "2026-12-05T13:22:35.001Z",
   "directoryAsOf": "2026-06-23",
   "sources": [
     {
@@ -9,7 +9,7 @@
       "url": "https://ror.readme.io/docs/data-dump",
       "license": "CC0 1.0 Universal",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "retrievedAt": "2026-11-05",
+      "retrievedAt": "2026-12-05",
       "release": "v2.9 (2026-06-23)",
       "use": "Discovery: institution names, aliases, local-script names, country, city, website, domains and coordinates.",
       "limitations": "ROR is a research-organisation identifier registry, not a university or accreditation register. Its “education” type includes non-university organisations. It records no programmes, fees, deadlines or accreditation status."
@@ -21,15 +21,15 @@
       "url": "https://github.com/Hipo/university-domains-list",
       "license": "MIT",
       "licenseUrl": "https://github.com/Hipo/university-domains-list/blob/master/LICENSE.txt",
-      "retrievedAt": "2026-11-05",
-      "release": "snapshot sha256:d768c8ae740a",
+      "retrievedAt": "2026-12-05",
+      "release": "snapshot sha256:c604410ddc9c",
       "use": "Discovery: community-maintained university/college name, country and domain listings.",
       "limitations": "Community-maintained and not authoritative. It is not complete, does not prove university status or accreditation, includes some non-university institutions, and has no programme, fee or deadline data."
     }
   ],
   "totals": {
-    "records": 26590,
-    "universityScope": 20744,
+    "records": 26591,
+    "universityScope": 20745,
     "educationScope": 5846,
     "sourceChecked": 3,
     "programs": 4,
@@ -40,7 +40,7 @@
     "universityCountries": 222,
     "cities": 7656,
     "recordsWithCity": 24450,
-    "withDomains": 15830,
+    "withDomains": 15834,
     "curatedFacts": 42,
     "officialSourcePages": 15,
     "officialSourceDomains": 4,
@@ -780,8 +780,8 @@
       "code": "IN",
       "name": "India",
       "region": "Asia",
-      "records": 1980,
-      "universityRecords": 1459,
+      "records": 1981,
+      "universityRecords": 1460,
       "sourceChecked": 0
     },
     {
@@ -1842,15 +1842,15 @@
     }
   ],
   "gaps": [
-    "This is not a complete world register. It contains 26,590 directory records from the sources listed below; other universities and education organisations are certainly missing.",
-    "Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 20,744 university-scope records (under 0.1%). The rest are discovery records only.",
+    "This is not a complete world register. It contains 26,591 directory records from the sources listed below; other universities and education organisations are certainly missing.",
+    "Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 20,745 university-scope records (under 0.1%). The rest are discovery records only.",
     "Directory inclusion is not university status, accreditation or degree-granting authority. 5,846 education records are kept in the broader “education” scope because they are neither in the Hipo university directory nor named like a university.",
     "“University scope” combines the community Hipo university directory with a multilingual name heuristic for ROR records. It can include organisations that are not universities and can miss universities with unusual names.",
     "Hipo is a community-maintained directory, not an official register. It may contain non-university institutions and may be out of date. Its entries are labelled as community directory listings.",
     "A record needs a row in ROR or Hipo. Institutions absent from both are not listed even when they have an official website; for example, Webster University in Tashkent was confirmed to exist during verification but is not in this build.",
     "No currency conversion is applied in this release. Fees are shown in their original currency and cannot be compared across currencies without a dated exchange-rate source.",
     "Recognition and accreditation are shown only where an official university or authority page was read. Absence of a recognition entry is not evidence that an institution is unaccredited (2 records currently have one or more entries).",
-    "Cities are missing for 2,140 records. No city is inferred from a domain, a postal address or another institution.",
+    "Cities are missing for 2,141 records. No city is inferred from a domain, a postal address or another institution.",
     "7,656 distinct city strings are recorded; these are source spellings, not a normalised world city list.",
     "Programme catalogues are selective samples of official pages. A missing programme is not a finding that it is not offered, and a listed programme does not guarantee admission.",
     "Former names are included only when a source names them. Local-script and alternate names come from the directory sources and are not complete.",
@@ -1904,6 +1904,29 @@
         "feeFacts": 7
       },
       "note": "Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:d768c8ae740a. 26,590 records, 20,744 university-scope, 3 source-checked profiles."
+    },
+    {
+      "at": "2026-12-05T13:22:35.001Z",
+      "sources": [
+        {
+          "id": "ror",
+          "release": "v2.9 (2026-06-23)",
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "id": "hipo",
+          "release": "snapshot sha256:c604410ddc9c",
+          "retrievedAt": "2026-12-05"
+        }
+      ],
+      "totals": {
+        "records": 26591,
+        "universityScope": 20745,
+        "sourceChecked": 3,
+        "programs": 4,
+        "feeFacts": 7
+      },
+      "note": "Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:c604410ddc9c. 26,591 records, 20,745 university-scope, 3 source-checked profiles."
     }
   ]
 }

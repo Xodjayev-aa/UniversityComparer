@@ -2,10 +2,10 @@
 
 > Generated from the current dataset. Counts describe this build only; they are not a claim of completeness.
 
-- Generated: 2026-11-05T12:23:38.636Z
+- Generated: 2026-12-05T13:22:35.001Z
 - Directory data as of: 2026-06-23
-- Records: 26,590
-- University-scope records: 20,744
+- Records: 26,591
+- University-scope records: 20,745
 - Broader education records: 5,846
 - Source-checked profiles: 3
 - Programme facts: 4
@@ -22,7 +22,7 @@
 - Publisher: ROR / California Digital Library, Crossref, DataCite
 - URL: https://ror.readme.io/docs/data-dump
 - Release: v2.9 (2026-06-23)
-- Retrieved: 2026-11-05
+- Retrieved: 2026-12-05
 - Licence: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
 - Use: Discovery: institution names, aliases, local-script names, country, city, website, domains and coordinates.
 - Limitations: ROR is a research-organisation identifier registry, not a university or accreditation register. Its “education” type includes non-university organisations. It records no programmes, fees, deadlines or accreditation status.
@@ -31,23 +31,23 @@
 
 - Publisher: Hipo (community project)
 - URL: https://github.com/Hipo/university-domains-list
-- Release: snapshot sha256:d768c8ae740a
-- Retrieved: 2026-11-05
+- Release: snapshot sha256:c604410ddc9c
+- Retrieved: 2026-12-05
 - Licence: MIT (https://github.com/Hipo/university-domains-list/blob/master/LICENSE.txt)
 - Use: Discovery: community-maintained university/college name, country and domain listings.
 - Limitations: Community-maintained and not authoritative. It is not complete, does not prove university status or accreditation, includes some non-university institutions, and has no programme, fee or deadline data.
 
 ## Known gaps
 
-- This is not a complete world register. It contains 26,590 directory records from the sources listed below; other universities and education organisations are certainly missing.
-- Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 20,744 university-scope records (under 0.1%). The rest are discovery records only.
+- This is not a complete world register. It contains 26,591 directory records from the sources listed below; other universities and education organisations are certainly missing.
+- Source-checked programme, fee, deadline, scholarship and recognition facts exist for 3 of 20,745 university-scope records (under 0.1%). The rest are discovery records only.
 - Directory inclusion is not university status, accreditation or degree-granting authority. 5,846 education records are kept in the broader “education” scope because they are neither in the Hipo university directory nor named like a university.
 - “University scope” combines the community Hipo university directory with a multilingual name heuristic for ROR records. It can include organisations that are not universities and can miss universities with unusual names.
 - Hipo is a community-maintained directory, not an official register. It may contain non-university institutions and may be out of date. Its entries are labelled as community directory listings.
 - A record needs a row in ROR or Hipo. Institutions absent from both are not listed even when they have an official website; for example, Webster University in Tashkent was confirmed to exist during verification but is not in this build.
 - No currency conversion is applied in this release. Fees are shown in their original currency and cannot be compared across currencies without a dated exchange-rate source.
 - Recognition and accreditation are shown only where an official university or authority page was read. Absence of a recognition entry is not evidence that an institution is unaccredited (2 records currently have one or more entries).
-- Cities are missing for 2,140 records. No city is inferred from a domain, a postal address or another institution.
+- Cities are missing for 2,141 records. No city is inferred from a domain, a postal address or another institution.
 - 7,656 distinct city strings are recorded; these are source spellings, not a normalised world city list.
 - Programme catalogues are selective samples of official pages. A missing programme is not a finding that it is not offered, and a listed programme does not guarantee admission.
 - Former names are included only when a source names them. Local-script and alternate names come from the directory sources and are not complete.
@@ -150,7 +150,7 @@
 | Hong Kong (HK) | Asia | 28 | 24 | 0 |
 | Hungary (HU) | Europe | 94 | 73 | 0 |
 | Iceland (IS) | Europe | 13 | 12 | 0 |
-| India (IN) | Asia | 1980 | 1459 | 0 |
+| India (IN) | Asia | 1981 | 1460 | 0 |
 | Indonesia (ID) | Asia | 936 | 739 | 0 |
 | Iran (IR) | Asia | 393 | 374 | 0 |
 | Iraq (IQ) | Asia | 139 | 135 | 0 |
@@ -299,6 +299,13 @@ Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:d768c8ae740a. 26,
 
 - ror: v2.9 (2026-06-23) (retrieved 2026-11-05)
 - hipo: snapshot sha256:d768c8ae740a (retrieved 2026-11-05)
+
+### 2026-12-05T13:22:35.001Z
+
+Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:c604410ddc9c. 26,591 records, 20,745 university-scope, 3 source-checked profiles.
+
+- ror: v2.9 (2026-06-23) (retrieved 2026-12-05)
+- hipo: snapshot sha256:c604410ddc9c (retrieved 2026-12-05)
 
 
 Subject labels: UniScope taxonomy.
