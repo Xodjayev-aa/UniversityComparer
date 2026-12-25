@@ -8,7 +8,15 @@ import {
   filterCompetitions,
   type CompetitionFilterValues,
 } from '../../shared/competitions';
-import { movePortfolioItem, sanitizePortfolio, type PortfolioItem } from '../../src/lib/portfolio';
+import {
+  isCompletedPortfolioItem,
+  movePortfolioItem,
+  portfolioSectionForStatus,
+  sanitizePortfolio,
+  splitPortfolioItems,
+  type PortfolioItem,
+  type PortfolioStatus,
+} from '../../src/lib/portfolio';
 import { buildPortfolioCsv, buildPortfolioMarkdown } from '../../src/lib/export';
 
 const TODAY = new Date('2026-12-25T12:00:00Z');
@@ -140,6 +148,76 @@ describe('portfolio storage sanitation', () => {
     expect(sanitizePortfolio('{broken json')).toEqual([]);
     expect(sanitizePortfolio('{"not":"an array"}')).toEqual([]);
   });
+
+  it('keeps valid completion details and defaults missing ones for older stored items', () => {
+    const raw = JSON.stringify([
+      {
+        competitionId: 'blue-ocean-student-entrepreneur',
+        status: 'submitted',
+        note: '',
+        addedAt: '2026-12-25',
+        yearCompleted: '2026',
+        resultAward: 'Finalist',
+        projectLink: 'https://example.com/certificate.pdf',
+      },
+      // Older stored shape: no completion fields at all.
+      { competitionId: 'usaco', status: 'interested', note: '', addedAt: '2026-12-25' },
+    ]);
+    const items = sanitizePortfolio(raw);
+    expect(items[0]).toMatchObject({
+      yearCompleted: '2026',
+      resultAward: 'Finalist',
+      projectLink: 'https://example.com/certificate.pdf',
+    });
+    expect(items[1]).toMatchObject({ yearCompleted: '', resultAward: '', projectLink: '' });
+  });
+
+  it('drops malformed completion details instead of persisting junk', () => {
+    const raw = JSON.stringify([
+      {
+        competitionId: 'usaco',
+        status: 'submitted',
+        note: '',
+        addedAt: '2026-12-25',
+        yearCompleted: '26',
+        resultAward: 42,
+        projectLink: 'javascript:alert(1)',
+      },
+    ]);
+    const [item] = sanitizePortfolio(raw);
+    expect(item).toMatchObject({ yearCompleted: '', resultAward: '', projectLink: '' });
+  });
+});
+
+describe('planned vs completed portfolio sections', () => {
+  const make = (competitionId: string, status: PortfolioStatus): PortfolioItem => ({
+    competitionId,
+    status,
+    note: '',
+    addedAt: '2026-12-25',
+  });
+
+  it('maps statuses to Planned / In progress vs Completed (Portfolio)', () => {
+    expect(portfolioSectionForStatus('interested')).toBe('planned');
+    expect(portfolioSectionForStatus('registered')).toBe('planned');
+    expect(portfolioSectionForStatus('working')).toBe('planned');
+    expect(portfolioSectionForStatus('submitted')).toBe('completed');
+    expect(isCompletedPortfolioItem(make('a', 'working'))).toBe(false);
+    expect(isCompletedPortfolioItem(make('a', 'submitted'))).toBe(true);
+  });
+
+  it('splits items while preserving stored order within each section', () => {
+    const items = [
+      make('a', 'interested'),
+      make('b', 'submitted'),
+      make('c', 'working'),
+      make('d', 'submitted'),
+      make('e', 'registered'),
+    ];
+    const { planned, completed } = splitPortfolioItems(items);
+    expect(planned.map((i) => i.competitionId)).toEqual(['a', 'c', 'e']);
+    expect(completed.map((i) => i.competitionId)).toEqual(['b', 'd']);
+  });
 });
 
 describe('portfolio exports', () => {
@@ -170,6 +248,45 @@ describe('portfolio exports', () => {
     const csv = buildPortfolioCsv([row], true);
     expect(csv.split('\n')[0]).toContain('Official site');
     expect(csv.split('\n')[0]).toContain('Private note');
+  });
+
+  it('carries year, result and certificate link for submitted entries in markdown and csv', () => {
+    const submittedItem: PortfolioItem = {
+      competitionId: 'blue-ocean-student-entrepreneur',
+      status: 'submitted',
+      note: 'Secret draft idea',
+      addedAt: '2026-12-25T00:00:00.000Z',
+      yearCompleted: '2026',
+      resultAward: 'Finalist',
+      projectLink: 'https://example.com/certificate.pdf',
+    };
+    const submittedRow = { competition: competitionById(submittedItem.competitionId)!, item: submittedItem };
+
+    const markdown = buildPortfolioMarkdown([submittedRow]);
+    expect(markdown).toContain('Submitted / Completed');
+    expect(markdown).toContain('Year completed: 2026');
+    expect(markdown).toContain('Result / Award: Finalist');
+    expect(markdown).toContain('Project / Certificate: https://example.com/certificate.pdf');
+
+    const csv = buildPortfolioCsv([submittedRow]);
+    expect(csv.split('\n')[0]).toContain('Year completed');
+    expect(csv.split('\n')[0]).toContain('Result / Award');
+    expect(csv.split('\n')[0]).toContain('Project / Certificate link');
+    expect(csv).toContain('2026');
+    expect(csv).toContain('Finalist');
+    expect(csv).toContain('https://example.com/certificate.pdf');
+  });
+
+  it('does not surface completion details for planned entries', () => {
+    const plannedItem: PortfolioItem = {
+      ...item,
+      yearCompleted: '2026',
+      resultAward: 'Gold Medal',
+      projectLink: 'https://example.com/certificate.pdf',
+    };
+    const plannedRow = { competition: competitionById(item.competitionId)!, item: plannedItem };
+    expect(buildPortfolioMarkdown([plannedRow])).not.toContain('Gold Medal');
+    expect(buildPortfolioCsv([plannedRow])).not.toContain('Gold Medal');
   });
 });
 

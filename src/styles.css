@@ -3846,6 +3846,98 @@ dialog::backdrop {
   padding-top: 0.35rem;
 }
 
+/* Planned vs Completed portfolio groups */
+.portfolio-group {
+  margin-bottom: 1.4rem;
+}
+
+.portfolio-group__head h3 {
+  margin: 0 0 0.2rem;
+}
+
+.portfolio-group__head p {
+  margin-top: 0;
+}
+
+.portfolio-group--completed {
+  border-top: 1px dashed var(--line-strong);
+  padding-top: 1rem;
+}
+
+.portfolio-group__empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.portfolio-list:last-child {
+  margin-bottom: 0;
+}
+
+/* Completion details (only on Submitted / Completed items) */
+.portfolio-item__completion {
+  border-top: 1px dashed var(--line);
+  margin-top: 0.4rem;
+  padding-top: 0.7rem;
+}
+
+.portfolio-item__completion-note {
+  margin-top: 0;
+}
+
+.portfolio-item__completion-grid {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0.6rem 1rem;
+}
+
+.portfolio-item__completion-link {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .portfolio-item__completion-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Export options (notes + include-planned toggles) */
+.portfolio-export {
+  align-items: flex-start;
+}
+
+.portfolio-export__options {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.portfolio-export__hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* University Portfolio print entries */
+.print-entry {
+  break-inside: avoid;
+  border-top: 1px solid #888;
+  padding-top: 8pt;
+  margin-top: 8pt;
+}
+
+.print-entry h2 {
+  margin-bottom: 2pt;
+}
+
+.print-entry p {
+  margin: 2pt 0;
+}
+
+.print-entry__meta {
+  color: #222;
+}
+
 .majors-form {
   border: 1px solid var(--line);
   border-radius: var(--radius);

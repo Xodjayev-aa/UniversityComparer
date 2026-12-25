@@ -17,7 +17,11 @@ import {
   COMPETITION_DND_TYPE,
   PORTFOLIO_ITEM_DND_TYPE,
   PORTFOLIO_STATUS_LABELS,
+  RESULT_AWARD_SUGGESTIONS,
+  isCompletedPortfolioItem,
+  portfolioSectionForStatus,
   usePortfolio,
+  type PortfolioItem,
   type PortfolioStatus,
 } from '../lib/portfolio';
 import { buildPortfolioCsv, buildPortfolioMarkdown, downloadText, exportFilename } from '../lib/export';
@@ -197,6 +201,9 @@ export function CompetitionsPage() {
   const today = useMemo(() => new Date(), []);
   const [filters, setFilters] = useState<CompetitionFilterValues>(EMPTY_COMPETITION_FILTERS);
   const [includeNotes, setIncludeNotes] = useState(false);
+  // University Portfolio PDF defaults to completed entries only; this opt-in
+  // adds the planned / in-progress list to the same PDF.
+  const [includePlannedInPdf, setIncludePlannedInPdf] = useState(false);
   const [message, setMessage] = useState('');
   const [dropActive, setDropActive] = useState(false);
   const [dragItemId, setDragItemId] = useState<string | null>(null);
@@ -228,6 +235,29 @@ export function CompetitionsPage() {
     for (const { item } of portfolioRows) counts[item.status] += 1;
     return counts;
   }, [portfolioRows]);
+
+  // Two university-facing lists, each in stored (drag) order: the season plan
+  // vs. achievements. Changing an item's status moves it between the lists.
+  const plannedRows = useMemo(
+    () => portfolioRows.filter((row) => !isCompletedPortfolioItem(row.item)),
+    [portfolioRows],
+  );
+  const completedRows = useMemo(
+    () => portfolioRows.filter((row) => isCompletedPortfolioItem(row.item)),
+    [portfolioRows],
+  );
+
+  // PDF rows: completed only by default; opt-in adds planned after completed.
+  const pdfRows = useMemo(
+    () => (includePlannedInPdf ? [...completedRows, ...plannedRows] : completedRows),
+    [includePlannedInPdf, completedRows, plannedRows],
+  );
+  const pdfEnabled = pdfRows.length > 0;
+
+  const sectionForId = (competitionId: string) => {
+    const item = portfolio.items.find((entry) => entry.competitionId === competitionId);
+    return item ? portfolioSectionForStatus(item.status) : null;
+  };
 
   const freeCount = COMPETITIONS.filter((competition) => competition.feeKind === 'free').length;
   const onlineCount = COMPETITIONS.filter((competition) => competition.format === 'online').length;
@@ -309,6 +339,9 @@ export function CompetitionsPage() {
 
   const handleItemDragOver = (event: ReactDragEvent, targetId: string) => {
     if (!transferTypes(event).includes(PORTFOLIO_ITEM_DND_TYPE)) return;
+    // Reordering stays within one list: a planned item cannot be dragged
+    // into Completed (change its status instead), and vice versa.
+    if (dragItemId && sectionForId(dragItemId) !== sectionForId(targetId)) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
@@ -320,10 +353,17 @@ export function CompetitionsPage() {
   };
 
   const handleItemDrop = (event: ReactDragEvent, targetId: string) => {
+    // A competition-card drag dropped on an item belongs to the outer
+    // drop zone (add), so let it bubble instead of swallowing it here.
+    if (transferTypes(event).includes(COMPETITION_DND_TYPE)) return;
     event.preventDefault();
     event.stopPropagation();
     const dragId = transferGet(event, PORTFOLIO_ITEM_DND_TYPE) || dragItemId;
-    if (dragId && dragId !== targetId) {
+    if (
+      dragId &&
+      dragId !== targetId &&
+      sectionForId(dragId) === sectionForId(targetId)
+    ) {
       portfolio.reorder(dragId, targetId, insertTarget?.position ?? 'after');
     }
     setDragItemId(null);
@@ -333,6 +373,142 @@ export function CompetitionsPage() {
   const clearItemDrag = () => {
     setDragItemId(null);
     setInsertTarget(null);
+  };
+
+  const renderPortfolioItem = ({ item, competition }: { item: PortfolioItem; competition: Competition }) => {
+    const timing = competitionTiming(competition, today);
+    const completed = isCompletedPortfolioItem(item);
+    return (
+      <li
+        className={[
+          'portfolio-item',
+          dragItemId === item.competitionId ? 'portfolio-item--dragging' : '',
+          insertTarget?.id === item.competitionId
+            ? insertTarget.position === 'before'
+              ? 'portfolio-item--insert-before'
+              : 'portfolio-item--insert-after'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        key={item.competitionId}
+        draggable
+        onDragStart={(event) => handleItemDragStart(event, item.competitionId)}
+        onDragOver={(event) => handleItemDragOver(event, item.competitionId)}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setInsertTarget((current) => (current?.id === item.competitionId ? null : current));
+          }
+        }}
+        onDrop={(event) => handleItemDrop(event, item.competitionId)}
+        onDragEnd={clearItemDrag}
+      >
+        <div className="portfolio-item__head">
+          <span className="portfolio-item__grip" aria-hidden="true">
+            ⠿
+          </span>
+          <h3>
+            <a href={competition.url} target="_blank" rel="noreferrer noopener">
+              {competition.name}
+            </a>
+          </h3>
+          {timingBadge(timing, competition)}
+        </div>
+        <p className="cell-note">
+          {competition.deadline
+            ? `Deadline ${formatDate(competition.deadline)} — ${competition.deadlineText}`
+            : competition.deadlineText}
+        </p>
+        <div className="portfolio-item__controls">
+          <label className="inline-select">
+            <span>Status</span>
+            <select
+              aria-label={`Portfolio status for ${competition.name}`}
+              value={item.status}
+              onChange={(event) =>
+                portfolio.update(item.competitionId, { status: event.target.value as PortfolioStatus })
+              }
+            >
+              {(Object.keys(PORTFOLIO_STATUS_LABELS) as PortfolioStatus[]).map((status) => (
+                <option key={status} value={status}>
+                  {PORTFOLIO_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="button button--ghost button--small"
+            onClick={() => portfolio.remove(item.competitionId)}
+            aria-label={`Remove ${competition.name} from my portfolio`}
+          >
+            Remove
+          </button>
+        </div>
+        {completed ? (
+          <div className="portfolio-item__completion">
+            <p className="cell-note portfolio-item__completion-note">
+              Completed — add the details an admissions reader can verify (optional, stored on this device):
+            </p>
+            <div className="portfolio-item__completion-grid">
+              <div className="field">
+                <label htmlFor={`portfolio-year-${competition.id}`}>Year completed</label>
+                <input
+                  id={`portfolio-year-${competition.id}`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  placeholder="2026"
+                  value={item.yearCompleted ?? ''}
+                  onChange={(event) =>
+                    portfolio.update(item.competitionId, { yearCompleted: event.target.value })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`portfolio-result-${competition.id}`}>Result / Award</label>
+                <input
+                  id={`portfolio-result-${competition.id}`}
+                  type="text"
+                  autoComplete="off"
+                  maxLength={120}
+                  list="portfolio-result-suggestions"
+                  placeholder="e.g. Gold Medal"
+                  value={item.resultAward ?? ''}
+                  onChange={(event) =>
+                    portfolio.update(item.competitionId, { resultAward: event.target.value })
+                  }
+                />
+              </div>
+              <div className="field portfolio-item__completion-link">
+                <label htmlFor={`portfolio-link-${competition.id}`}>Project / Certificate link</label>
+                <input
+                  id={`portfolio-link-${competition.id}`}
+                  type="url"
+                  autoComplete="off"
+                  placeholder="https://…"
+                  value={item.projectLink ?? ''}
+                  onChange={(event) =>
+                    portfolio.update(item.competitionId, { projectLink: event.target.value })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+        <div className="field portfolio-item__note">
+          <label htmlFor={`portfolio-note-${competition.id}`}>My notes (private — stays on this device)</label>
+          <textarea
+            id={`portfolio-note-${competition.id}`}
+            rows={2}
+            value={item.note}
+            placeholder="Idea, team, what to prepare, links…"
+            onChange={(event) => portfolio.update(item.competitionId, { note: event.target.value })}
+          />
+        </div>
+      </li>
+    );
   };
 
   return (
@@ -364,7 +540,9 @@ export function CompetitionsPage() {
       <Notice tone="info" title="Data & storage notice">
         <p>
           Your portfolio is stored <strong>only on this device</strong> (browser storage) — use Export (Markdown, CSV
-          or PDF) to save or share a copy. Nothing is uploaded. National-team competitions (like IMO, IOI and IOAI)
+          or PDF) to save or share a copy. Nothing is uploaded. The shareable University Portfolio PDF includes only
+          “Submitted / Completed” entries by default (year, result and certificate link included); tick “Include
+          planned…” if you want your plan in the same PDF. National-team competitions (like IMO, IOI and IOAI)
           have no direct entry: you qualify through your country’s local olympiad first.
         </p>
       </Notice>
@@ -496,22 +674,26 @@ export function CompetitionsPage() {
           <p className="eyebrow">Application tracker</p>
           <h2 id="portfolio-title">My portfolio ({portfolio.items.length})</h2>
           <p className="section-sub">
-            Your plan for the season ahead: track each competition from “Interested” to “Submitted”, keep draft notes
-            (private, on this device), and export a checklist you can stick on your wall.
+            Two lists: <strong>Planned / In progress</strong> is your season plan, and{' '}
+            <strong>Completed (Portfolio)</strong> holds what you have actually submitted — that completed list is
+            your shareable University Portfolio PDF by default. Track each competition from “Interested” to
+            “Submitted / Completed”, keep draft notes (private, on this device), and export your checklist.
           </p>
         </div>
 
         {portfolio.items.length > 0 ? (
           <p className="cell-note" role="status">
+            {plannedRows.length} planned / in progress · {completedRows.length} completed (Portfolio)
             {statusCounts.registered + statusCounts.working + statusCounts.submitted > 0 ? (
               <>
+                {' · '}
                 {statusCounts.interested > 0 ? `${statusCounts.interested} interested · ` : ''}
                 {statusCounts.registered > 0 ? `${statusCounts.registered} registered · ` : ''}
                 {statusCounts.working > 0 ? `${statusCounts.working} in progress · ` : ''}
-                {statusCounts.submitted > 0 ? `${statusCounts.submitted} submitted` : ''}
+                {statusCounts.submitted > 0 ? `${statusCounts.submitted} submitted / completed` : ''}
               </>
             ) : (
-              'Nothing registered yet — pick a competition above and mark it once you enter.'
+              ' — nothing registered yet, pick a competition above and mark it once you enter.'
             )}
           </p>
         ) : null}
@@ -527,93 +709,49 @@ export function CompetitionsPage() {
             onDrop={handleDropZoneDrop}
           >
             <p className="cell-note portfolio-dropzone__hint">
-              Drag a competition card here to add it — or use “+ Add to my portfolio” on any card. Drag an item here
-              to reorder it.
+              Drag a competition card here to add it to Planned / In progress — or use “+ Add to my portfolio” on any
+              card. Drag an item within its own list to reorder it; change its status to move it between lists.
             </p>
-          <ul className="portfolio-list">
-            {portfolioRows.map(({ item, competition }) => {
-              const timing = competitionTiming(competition, today);
-              return (
-                <li
-                  className={[
-                    'portfolio-item',
-                    dragItemId === item.competitionId ? 'portfolio-item--dragging' : '',
-                    insertTarget?.id === item.competitionId
-                      ? insertTarget.position === 'before'
-                        ? 'portfolio-item--insert-before'
-                        : 'portfolio-item--insert-after'
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  key={item.competitionId}
-                  draggable
-                  onDragStart={(event) => handleItemDragStart(event, item.competitionId)}
-                  onDragOver={(event) => handleItemDragOver(event, item.competitionId)}
-                  onDragLeave={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                      setInsertTarget((current) => (current?.id === item.competitionId ? null : current));
-                    }
-                  }}
-                  onDrop={(event) => handleItemDrop(event, item.competitionId)}
-                  onDragEnd={clearItemDrag}
-                >
-                  <div className="portfolio-item__head">
-                    <span className="portfolio-item__grip" aria-hidden="true">
-                      ⠿
-                    </span>
-                    <h3>
-                      <a href={competition.url} target="_blank" rel="noreferrer noopener">
-                        {competition.name}
-                      </a>
-                    </h3>
-                    {timingBadge(timing, competition)}
-                  </div>
-                  <p className="cell-note">
-                    {competition.deadline
-                      ? `Deadline ${formatDate(competition.deadline)} — ${competition.deadlineText}`
-                      : competition.deadlineText}
-                  </p>
-                  <div className="portfolio-item__controls">
-                    <label className="inline-select">
-                      <span>Status</span>
-                      <select
-                        aria-label={`Portfolio status for ${competition.name}`}
-                        value={item.status}
-                        onChange={(event) =>
-                          portfolio.update(item.competitionId, { status: event.target.value as PortfolioStatus })
-                        }
-                      >
-                        {(Object.keys(PORTFOLIO_STATUS_LABELS) as PortfolioStatus[]).map((status) => (
-                          <option key={status} value={status}>
-                            {PORTFOLIO_STATUS_LABELS[status]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
-                      onClick={() => portfolio.remove(item.competitionId)}
-                      aria-label={`Remove ${competition.name} from my portfolio`}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <div className="field portfolio-item__note">
-                    <label htmlFor={`portfolio-note-${competition.id}`}>My notes (private — stays on this device)</label>
-                    <textarea
-                      id={`portfolio-note-${competition.id}`}
-                      rows={2}
-                      value={item.note}
-                      placeholder="Idea, team, what to prepare, links…"
-                      onChange={(event) => portfolio.update(item.competitionId, { note: event.target.value })}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+            <datalist id="portfolio-result-suggestions">
+              {RESULT_AWARD_SUGGESTIONS.map((suggestion) => (
+                <option key={suggestion} value={suggestion} />
+              ))}
+            </datalist>
+
+            <section className="portfolio-group portfolio-group--planned" aria-labelledby="portfolio-planned-title">
+              <div className="portfolio-group__head">
+                <h3 id="portfolio-planned-title">Planned / In progress ({plannedRows.length})</h3>
+                <p className="cell-note">
+                  Interested · Registered · Working on it — your season plan. These are excluded from the University
+                  Portfolio PDF unless you tick “Include planned…” below.
+                </p>
+              </div>
+              {plannedRows.length > 0 ? (
+                <ul className="portfolio-list">{plannedRows.map(renderPortfolioItem)}</ul>
+              ) : (
+                <p className="portfolio-group__empty">
+                  Nothing planned yet — add a competition above and it will appear here.
+                </p>
+              )}
+            </section>
+
+            <section className="portfolio-group portfolio-group--completed" aria-labelledby="portfolio-completed-title">
+              <div className="portfolio-group__head">
+                <h3 id="portfolio-completed-title">Completed (Portfolio) ({completedRows.length})</h3>
+                <p className="cell-note">
+                  Submitted / Completed — these entries form your University Portfolio PDF by default. Add the year,
+                  result and project/certificate link for each one.
+                </p>
+              </div>
+              {completedRows.length > 0 ? (
+                <ul className="portfolio-list">{completedRows.map(renderPortfolioItem)}</ul>
+              ) : (
+                <p className="portfolio-group__empty">
+                  No completed entries yet. When you submit an entry, change its status to “Submitted / Completed”
+                  and it moves here.
+                </p>
+              )}
+            </section>
           </div>
         ) : (
           <div
@@ -636,17 +774,33 @@ export function CompetitionsPage() {
 
         {portfolioRows.length > 0 ? (
           <div className="portfolio-export">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={includeNotes}
-                onChange={(event) => setIncludeNotes(event.target.checked)}
-              />
-              <span>
-                Include my private notes in the export
-                <small>Notes never leave this device unless you export them yourself.</small>
-              </span>
-            </label>
+            <div className="portfolio-export__options">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={includeNotes}
+                  onChange={(event) => setIncludeNotes(event.target.checked)}
+                />
+                <span>
+                  Include my private notes in the export
+                  <small>Notes never leave this device unless you export them yourself.</small>
+                </span>
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={includePlannedInPdf}
+                  onChange={(event) => setIncludePlannedInPdf(event.target.checked)}
+                />
+                <span>
+                  Include planned / in-progress competitions in the PDF
+                  <small>
+                    Off by default: the University Portfolio PDF contains only Submitted / Completed entries.
+                    Markdown and CSV always export your full checklist (planned + completed).
+                  </small>
+                </span>
+              </label>
+            </div>
             <div className="button-row">
               <button
                 type="button"
@@ -665,11 +819,18 @@ export function CompetitionsPage() {
               <button
                 type="button"
                 className="button button--secondary button--small"
+                disabled={!pdfEnabled}
                 onClick={() => window.print()}
               >
-                Download PDF (shareable)
+                Download PDF (University Portfolio)
               </button>
             </div>
+            {!pdfEnabled ? (
+              <p className="cell-note portfolio-export__hint">
+                The University Portfolio PDF is empty until you mark a competition “Submitted / Completed” — or tick
+                “Include planned / in-progress competitions in the PDF” above.
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -688,53 +849,71 @@ export function CompetitionsPage() {
         </p>
       </Notice>
       {portfolioRows.length > 0 ? (
-        <section className="print-sheet" aria-hidden="true">
-          <h1>My Competitions Portfolio</h1>
+        <section className="print-sheet print-sheet--portfolio" aria-hidden="true">
+          <h1>University Portfolio</h1>
           <p>
             Exported {formatDate(new Date().toISOString().slice(0, 10))} from UniScope ·{' '}
-            {includeNotes ? 'Private notes included — do not share publicly.' : 'Private notes excluded (safe to share).'} ·
-            In your chosen order.
+            {includeNotes ? 'Private notes included — do not share publicly.' : 'Private notes excluded (safe to share).'} ·{' '}
+            {includePlannedInPdf
+              ? `Includes ${pdfRows.length} ${pdfRows.length === 1 ? 'entry' : 'entries'}: completed plus planned / in progress, in that order.`
+              : `Completed entries only (${pdfRows.length}) — planned entries excluded.`}
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Competition</th>
-                <th>Status</th>
-                <th>Deadline</th>
-                <th>Format</th>
-                <th>Fee</th>
-                {includeNotes ? <th>My notes</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {portfolioRows.map(({ item, competition }, index) => (
-                <tr key={item.competitionId}>
-                  <td>{index + 1}</td>
-                  <td>
-                    <strong>{competition.name}</strong>
+          {pdfRows.length > 0 ? (
+            <div className="print-entries">
+              {pdfRows.map(({ item, competition }, index) => (
+                <article className="print-entry" key={item.competitionId}>
+                  <h2>
+                    {index + 1}. {competition.name}
+                    {item.status === 'submitted' && item.resultAward?.trim()
+                      ? ` — ${item.resultAward.trim()}`
+                      : ''}
+                    {item.status === 'submitted' && item.yearCompleted?.trim() ? ` (${item.yearCompleted.trim()})` : ''}
+                  </h2>
+                  <p className="print-entry__meta">
+                    <strong>{competition.organizer}</strong> · Status: {PORTFOLIO_STATUS_LABELS[item.status]} ·{' '}
+                    {FORMAT_LABELS[competition.format]} · {competition.feeText}
+                  </p>
+                  <p>
+                    Official site: <a href={competition.url}>{competition.url}</a>
                     <br />
-                    {competition.organizer}
-                    <br />
-                    <a href={competition.url}>{competition.url}</a>
-                  </td>
-                  <td>{PORTFOLIO_STATUS_LABELS[item.status]}</td>
-                  <td>
+                    Organizer deadline:{' '}
                     {competition.deadline
                       ? `${formatDate(competition.deadline)} — ${competition.deadlineText}`
                       : competition.deadlineText}
-                  </td>
-                  <td>{FORMAT_LABELS[competition.format]}</td>
-                  <td>{competition.feeText}</td>
-                  {includeNotes ? <td>{item.note.trim() || '—'}</td> : null}
-                </tr>
+                  </p>
+                  {item.status === 'submitted' ? (
+                    <p>
+                      Year completed: {item.yearCompleted?.trim() || 'Not recorded'} · Result / Award:{' '}
+                      {item.resultAward?.trim() || 'Not recorded'}
+                      <br />
+                      Project / Certificate:{' '}
+                      {item.projectLink?.trim() ? (
+                        <a href={item.projectLink.trim()}>{item.projectLink.trim()}</a>
+                      ) : (
+                        'Not recorded'
+                      )}
+                    </p>
+                  ) : null}
+                  {includeNotes && item.note.trim() ? (
+                    <p>
+                      <strong>My notes:</strong> {item.note.trim()}
+                    </p>
+                  ) : null}
+                </article>
               ))}
-            </tbody>
-          </table>
+            </div>
+          ) : (
+            <p>
+              No completed entries yet. Mark a competition “Submitted / Completed” in UniScope and it will appear
+              here — or tick “Include planned / in-progress competitions in the PDF” when exporting.
+            </p>
+          )}
           <p className="print-foot">
-            Deadlines and fees checked against organizer pages on 25 Dec 2026 — confirm on the official site before
-            entering. “Free entry” means no organizer entry fee; travel or materials may still cost. National-team
-            competitions require qualifying through your country’s local olympiad.
+            Year, result/award and project/certificate links are as recorded by the student in UniScope (saved on
+            their device) — verify via the links. Deadlines and fees checked against organizer pages on 25 Dec 2026 —
+            confirm on the official site before entering. “Free entry” means no organizer entry fee; travel or
+            materials may still cost. National-team competitions require qualifying through your country’s local
+            olympiad.
           </p>
         </section>
       ) : null}

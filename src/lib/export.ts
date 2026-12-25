@@ -317,6 +317,11 @@ export function buildPortfolioMarkdown(rows: PortfolioExportRow[], includeNotes 
         : `- Deadline: ${competition.deadlineText}`,
     );
     lines.push(`- My status: ${PORTFOLIO_STATUS_LABELS[item.status]}`);
+    if (item.status === 'submitted') {
+      lines.push(`- Year completed: ${item.yearCompleted?.trim() || 'Not recorded'}`);
+      lines.push(`- Result / Award: ${item.resultAward?.trim() || 'Not recorded'}`);
+      lines.push(`- Project / Certificate: ${item.projectLink?.trim() || 'Not recorded'}`);
+    }
     lines.push(`- Added to portfolio: ${formatDate(item.addedAt.slice(0, 10))}`);
     lines.push(
       `- Data note: ${competition.basis === 'official-source-checked' ? 'Official details checked' : 'Reported — confirm on the official site'} ${formatDate(competition.verifiedAt)}`,
@@ -348,6 +353,9 @@ export function buildPortfolioCsv(rows: PortfolioExportRow[], includeNotes = fal
     'Deadline (ISO)',
     'Deadline note',
     'Status',
+    'Year completed',
+    'Result / Award',
+    'Project / Certificate link',
     'Added at',
     ...(includeNotes ? ['Private note'] : []),
   ];
@@ -362,6 +370,9 @@ export function buildPortfolioCsv(rows: PortfolioExportRow[], includeNotes = fal
     competition.deadline ?? 'Not announced',
     competition.deadlineText,
     PORTFOLIO_STATUS_LABELS[item.status],
+    item.status === 'submitted' ? (item.yearCompleted ?? '') : '',
+    item.status === 'submitted' ? (item.resultAward ?? '') : '',
+    item.status === 'submitted' ? (item.projectLink ?? '') : '',
     item.addedAt.slice(0, 10),
     ...(includeNotes ? [item.note] : []),
   ]);

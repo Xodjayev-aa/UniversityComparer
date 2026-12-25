@@ -122,14 +122,89 @@ describe('CompetitionsPage', () => {
     expect(names()).toEqual([before[1], draggedName]);
   });
 
+  it('separates planned from completed and shows completion fields only once submitted', () => {
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: /add to my portfolio/i })[0]!);
+    const addedName = screen.getByLabelText(/portfolio status for/i).getAttribute('aria-label')!.replace('Portfolio status for ', '');
+
+    // A newly added (Interested) item sits in Planned / In progress, with no completion fields yet.
+    expect(screen.getByRole('heading', { name: /Planned \/ In progress \(1\)/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Completed \(Portfolio\) \(0\)/i })).toBeTruthy();
+    expect(screen.queryByLabelText(/Year completed/i)).toBeNull();
+    const plannedGroup = document.querySelector('.portfolio-group--planned');
+    expect(plannedGroup?.textContent).toContain(addedName);
+    expect(document.querySelector('.portfolio-group--completed')?.textContent).not.toContain(addedName);
+
+    // Marking it Submitted / Completed moves it to Completed and reveals the optional fields.
+    fireEvent.change(screen.getByLabelText(/portfolio status for/i), { target: { value: 'submitted' } });
+    expect(screen.getByRole('heading', { name: /Planned \/ In progress \(0\)/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Completed \(Portfolio\) \(1\)/i })).toBeTruthy();
+    expect(document.querySelector('.portfolio-group--completed')?.textContent).toContain(addedName);
+
+    fireEvent.change(screen.getByLabelText(/Year completed/i), { target: { value: '2026' } });
+    fireEvent.change(screen.getByLabelText(/Result \/ Award/i), { target: { value: 'Gold Medal' } });
+    fireEvent.change(screen.getByLabelText(/Project \/ Certificate link/i), {
+      target: { value: 'https://example.com/certificate.pdf' },
+    });
+    expect((screen.getByLabelText(/Year completed/i) as HTMLInputElement).value).toBe('2026');
+    expect((screen.getByLabelText(/Result \/ Award/i) as HTMLInputElement).value).toBe('Gold Medal');
+  });
+
   it('triggers the browser PDF print flow from the shareable PDF button', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     renderPage();
     fireEvent.click(screen.getAllByRole('button', { name: /add to my portfolio/i })[0]!);
-    fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    // Planned-only by default: the University Portfolio PDF stays disabled.
+    const pdfButton = screen.getByRole('button', { name: /download pdf \(university portfolio\)/i });
+    expect((pdfButton as HTMLButtonElement).disabled).toBe(true);
+    const sheetBefore = document.querySelector('.print-sheet');
+    expect(sheetBefore?.textContent).toContain('University Portfolio');
+    expect(sheetBefore?.textContent).toContain('Completed entries only (0)');
+
+    // Once submitted (with completion details), the PDF contains that entry only.
+    fireEvent.change(screen.getByLabelText(/portfolio status for/i), { target: { value: 'submitted' } });
+    fireEvent.change(screen.getByLabelText(/Year completed/i), { target: { value: '2027' } });
+    fireEvent.change(screen.getByLabelText(/Result \/ Award/i), { target: { value: 'Finalist' } });
+    fireEvent.change(screen.getByLabelText(/Project \/ Certificate link/i), {
+      target: { value: 'https://example.com/finalist-certificate' },
+    });
+    expect((pdfButton as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(pdfButton);
     expect(print).toHaveBeenCalledTimes(1);
-    // The print-only sheet carries the portfolio rows for the PDF.
     const sheet = document.querySelector('.print-sheet');
-    expect(sheet?.textContent).toContain('My Competitions Portfolio');
+    expect(sheet?.textContent).toContain('University Portfolio');
+    expect(sheet?.textContent).toContain('Completed entries only (1)');
+    expect(sheet?.textContent).toContain('Finalist');
+    expect(sheet?.textContent).toContain('2027');
+    expect(sheet?.textContent).toContain('https://example.com/finalist-certificate');
+  });
+
+  it('includes planned entries in the PDF only when the opt-in toggle is on', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    print.mockClear();
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: /add to my portfolio/i })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: /add to my portfolio/i })[0]!);
+    const plannedName = screen
+      .getAllByLabelText(/portfolio status for/i)[0]!
+      .getAttribute('aria-label')!
+      .replace('Portfolio status for ', '');
+
+    // Default: planned entries are excluded, so the PDF button is disabled.
+    const pdfButton = screen.getByRole('button', { name: /download pdf \(university portfolio\)/i });
+    expect((pdfButton as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('.print-sheet')?.textContent).not.toContain(plannedName);
+
+    // Opting in adds the planned list to the same PDF and enables the button.
+    fireEvent.click(screen.getByLabelText(/Include planned \/ in-progress competitions in the PDF/i));
+    expect((pdfButton as HTMLButtonElement).disabled).toBe(false);
+    const sheet = document.querySelector('.print-sheet');
+    expect(sheet?.textContent).toContain(plannedName);
+    expect(sheet?.textContent).toContain('Includes 2 entries: completed plus planned');
+
+    fireEvent.click(pdfButton);
+    expect(print).toHaveBeenCalledTimes(1);
   });
 });
