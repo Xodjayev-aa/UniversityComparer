@@ -72,6 +72,24 @@ export function HomePage() {
               <Badge tone="caution">Broader education record</Badge>
               <p>An ROR education organisation that is not classified as a university.</p>
             </div>
+            <div className="legend-row">
+              <Badge tone="outline">Not sure what to study? 🧭</Badge>
+              <p>
+                Answer three quick questions about your interests and work style.{' '}
+                <Link className="text-link" to="/majors">
+                  Find my major <span aria-hidden="true">→</span>
+                </Link>
+              </p>
+            </div>
+            <div className="legend-row">
+              <Badge tone="positive">Free competitions 🏆</Badge>
+              <p>
+                Olympiads and challenges with no entry fee, deadlines checked — build your portfolio.{' '}
+                <Link className="text-link" to="/competitions">
+                  Browse competitions <span aria-hidden="true">→</span>
+                </Link>
+              </p>
+            </div>
             <Link className="text-link" to="/coverage">
               See what is covered — and the gaps <span aria-hidden="true">→</span>
             </Link>
@@ -92,6 +110,10 @@ export function HomePage() {
           <div className="stat">
             <span className="stat__value">{totals ? formatNumber(totals.sourceChecked) : metaLoading ? '…' : '—'}</span>
             <span className="stat__label">Source-checked profiles</span>
+          </div>
+          <div className="stat">
+            <span className="stat__value">{totals?.recordsWithLivingCosts ? formatNumber(totals.recordsWithLivingCosts) : metaLoading ? '…' : '—'}</span>
+            <span className="stat__label">Living-cost profiles (modeled unless badged source-checked)</span>
           </div>
           <div className="stat">
             <span className="stat__value stat__value--small">

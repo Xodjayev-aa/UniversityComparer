@@ -9,6 +9,9 @@ import { SearchBar } from '../components/SearchBar';
 import { InstitutionCard } from '../components/InstitutionCard';
 import { EmptyBlock, ErrorBlock, Notice, SkeletonList } from '../components/States';
 import { FilterSheet, EMPTY_FILTERS, filterCount, type FilterValues } from '../components/FilterSheet';
+import { CostPrefsBar } from '../components/CostComponents';
+import { SaveCheckpoint } from '../components/SaveCheckpoint';
+import { SectionErrorBoundary } from '../ErrorBoundary';
 
 const VALID_DEGREES = new Set<string>(DEGREE_LEVELS.map((level) => level.id));
 const VALID_REGIONS = new Set<string>(Object.keys(REGION_LABELS));
@@ -28,6 +31,12 @@ function readFilters(params: URLSearchParams): FilterValues {
     subject: VALID_SUBJECTS.has(subject) ? subject : '',
     fees: params.get('fees') === 'source-checked',
     profile: params.get('profile') === 'source-checked',
+    kind: ['university', 'technical-university', 'college', 'institute', 'academy', 'not-classified'].includes(params.get('kind') ?? '')
+      ? (params.get('kind') as string)
+      : '',
+    tag: (params.get('tag') ?? '').slice(0, 40),
+    minCost: /^\d{1,8}$/.test(params.get('minCost') ?? '') ? (params.get('minCost') as string) : '',
+    maxCost: /^\d{1,8}$/.test(params.get('maxCost') ?? '') ? (params.get('maxCost') as string) : '',
   };
 }
 
@@ -41,6 +50,10 @@ function createSearchParams(filters: FilterValues): SearchParams {
     subject: filters.subject,
     fees: filters.fees ? 'source-checked' : '',
     profile: filters.profile ? 'source-checked' : '',
+    kind: filters.kind,
+    tag: filters.tag,
+    minCost: filters.minCost,
+    maxCost: filters.maxCost,
   };
 }
 
@@ -51,7 +64,8 @@ export function SearchPage() {
   const scopeRaw = searchParams.get('scope');
   const scope: 'university' | 'all' = scopeRaw === 'all' ? 'all' : 'university';
   const page = Math.max(1, Math.min(100_000, Number(searchParams.get('page') ?? '1') || 1));
-  const sort = searchParams.get('sort') === 'name' ? 'name' : 'relevance';
+  const sortRaw = searchParams.get('sort');
+  const sort = sortRaw === 'name' || sortRaw === 'cost-asc' || sortRaw === 'cost-desc' ? sortRaw : 'relevance';
   const filters = readFilters(searchParams);
   const activeFilterCount = filterCount(filters);
   const [input, setInput] = useState(query);
@@ -98,7 +112,7 @@ export function SearchPage() {
 
   const applyFilters = (values: FilterValues) => {
     const params = new URLSearchParams(searchParams);
-    for (const key of ['country', 'region', 'degree', 'language', 'mode', 'subject', 'fees', 'profile']) {
+    for (const key of ['country', 'region', 'degree', 'language', 'mode', 'subject', 'fees', 'profile', 'kind', 'tag', 'minCost', 'maxCost']) {
       params.delete(key);
     }
     if (values.country) params.set('country', values.country);
@@ -109,13 +123,17 @@ export function SearchPage() {
     if (values.subject) params.set('subject', values.subject);
     if (values.fees) params.set('fees', 'source-checked');
     if (values.profile) params.set('profile', 'source-checked');
+    if (values.kind) params.set('kind', values.kind);
+    if (values.tag) params.set('tag', values.tag);
+    if (values.minCost) params.set('minCost', values.minCost);
+    if (values.maxCost) params.set('maxCost', values.maxCost);
     params.delete('page');
     setSearchParams(params);
   };
 
   const clearFilters = () => {
     const params = new URLSearchParams(searchParams);
-    for (const key of ['country', 'region', 'degree', 'language', 'mode', 'subject', 'fees', 'profile']) {
+    for (const key of ['country', 'region', 'degree', 'language', 'mode', 'subject', 'fees', 'profile', 'kind', 'tag', 'minCost', 'maxCost']) {
       params.delete(key);
     }
     params.delete('page');
@@ -143,6 +161,10 @@ export function SearchPage() {
   if (filters.subject) activeChips.push({ key: 'subject', label: subjectLabel(filters.subject) });
   if (filters.fees) activeChips.push({ key: 'fees', label: 'Has fee data' });
   if (filters.profile) activeChips.push({ key: 'profile', label: 'Source-checked only' });
+  if (filters.kind) activeChips.push({ key: 'kind', label: facets.data?.kinds.find((kind) => kind.id === filters.kind)?.label ?? filters.kind });
+  if (filters.tag) activeChips.push({ key: 'tag', label: facets.data?.tags.find((tag) => tag.id === filters.tag)?.label ?? filters.tag });
+  if (filters.maxCost) activeChips.push({ key: 'maxCost', label: `Living ≤ USD ${filters.maxCost}/yr (est.)` });
+  if (filters.minCost) activeChips.push({ key: 'minCost', label: `Living ≥ USD ${filters.minCost}/yr (est.)` });
 
   const removeChip = (key: keyof FilterValues) => {
     const params = new URLSearchParams(searchParams);
@@ -241,12 +263,28 @@ export function SearchPage() {
         <div className="result-toolbar__right">
           <label className="inline-select">
             <span>Sort</span>
-            <select value={sort} onChange={(event) => update({ sort: event.target.value === 'name' ? 'name' : null })}>
+            <select
+              value={sort}
+              onChange={(event) => update({ sort: event.target.value === 'relevance' ? null : event.target.value })}
+              aria-label="Sort results"
+            >
               <option value="relevance">Relevance</option>
               <option value="name">Name A–Z</option>
+              <option value="cost-asc">Living cost: low to high</option>
+              <option value="cost-desc">Living cost: high to low</option>
             </select>
           </label>
         </div>
+      </div>
+
+      <div className="search-cost-tools">
+        <CostPrefsBar compact />
+        <SaveCheckpoint
+          kind="search"
+          targetPath={`/search${searchParams.toString() ? `?${searchParams.toString()}` : ''}`}
+          queryString={searchParams.toString()}
+          suggestedName={query ? `Search: ${query}` : activeFilterCount > 0 ? 'Filtered results' : 'All universities'}
+        />
       </div>
 
       {activeChips.length > 0 ? (
@@ -299,7 +337,9 @@ export function SearchPage() {
         {data && data.items.length > 0 ? (
           <div className="result-list">
             {data.items.map((institution) => (
-              <InstitutionCard key={institution.id} summary={institution} headingLevel={2} />
+              <SectionErrorBoundary key={institution.id} title={`Could not display ${institution.name}`}>
+                <InstitutionCard summary={institution} headingLevel={2} />
+              </SectionErrorBoundary>
             ))}
           </div>
         ) : null}

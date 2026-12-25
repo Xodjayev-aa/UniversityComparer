@@ -24,6 +24,29 @@ export function SkeletonList({ count = 5 }: { count?: number }) {
   );
 }
 
+export function ProfileSkeleton({ label = 'Loading profile' }: { label?: string }) {
+  return (
+    <div role="status" aria-live="polite" aria-label={label}>
+      <span className="visually-hidden">{label}…</span>
+      <div className="skeleton-profile" aria-hidden="true">
+        <div className="skeleton skeleton--short" />
+        <div className="skeleton skeleton--title skeleton--profile-title" />
+        <div className="skeleton skeleton--line" />
+        <div className="skeleton skeleton--line skeleton--short" />
+        <div className="skeleton-card">
+          <div className="skeleton skeleton--line" />
+          <div className="skeleton skeleton--line" />
+          <div className="skeleton skeleton--line skeleton--short" />
+        </div>
+        <div className="skeleton-card">
+          <div className="skeleton skeleton--line" />
+          <div className="skeleton skeleton--line skeleton--short" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ErrorBlock({
   error,
   title = 'Something went wrong',

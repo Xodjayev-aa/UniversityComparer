@@ -2,6 +2,9 @@ import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AboutPage } from './pages/About';
 import { AdminPage } from './pages/Admin';
+import { CheckpointsPage } from './pages/Checkpoints';
+import { CompetitionsPage } from './pages/Competitions';
+import { MajorsPage } from './pages/Majors';
 import { ComparePage } from './pages/Compare';
 import { CountriesPage } from './pages/Countries';
 import { CoveragePage } from './pages/Coverage';
@@ -25,6 +28,9 @@ export function App() {
         <Route path="university/:id" element={<InstitutionPage />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="shortlist" element={<ShortlistPage />} />
+        <Route path="checkpoints" element={<CheckpointsPage />} />
+        <Route path="competitions" element={<CompetitionsPage />} />
+        <Route path="majors" element={<MajorsPage />} />
         <Route path="countries" element={<CountriesPage />} />
         <Route path="countries/:code" element={<CountriesPage />} />
         <Route path="subjects" element={<SubjectsPage />} />

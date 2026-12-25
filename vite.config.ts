@@ -33,6 +33,8 @@ export default defineConfig({
         shortcuts: [
           { name: 'Search universities', short_name: 'Search', url: '/search', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'My shortlist', short_name: 'Saved', url: '/shortlist', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Checkpoints', short_name: 'Snapshots', url: '/checkpoints', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Competitions', short_name: 'Compete', url: '/competitions', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Coverage and sources', short_name: 'Coverage', url: '/coverage', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],
       },

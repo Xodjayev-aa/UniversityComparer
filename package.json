@@ -21,6 +21,8 @@
     "typecheck": "tsc --noEmit",
     "validate:data": "tsx scripts/validate-data.ts",
     "ingest": "tsx scripts/ingest/index.ts",
+    "enrich:costs": "tsx scripts/enrich-existing.ts",
+    "check": "tsc --noEmit && vitest run && vite build",
     "coverage:doc": "tsx scripts/write-coverage-doc.ts",
     "review:reports": "tsx scripts/review-reports.ts"
   },

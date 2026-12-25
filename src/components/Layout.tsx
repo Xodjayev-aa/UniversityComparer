@@ -2,7 +2,10 @@ import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMeta } from '../lib/meta';
 import { useOnlineStatus, useShortlist } from '../lib/hooks';
-import { formatDate, formatDateTime } from '../lib/format';
+import { formatDate, formatDateTime, formatNumber } from '../lib/format';
+import { CostPreferencesProvider } from '../lib/preferences';
+import { useCheckpoints } from '../lib/checkpoints';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { InstallPrompt } from './InstallPrompt';
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -46,6 +49,7 @@ function OfflineBanner() {
 
 function Header() {
   const shortlist = useShortlist();
+  const checkpoints = useCheckpoints();
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -61,12 +65,22 @@ function Header() {
           <NavLink className={navClass} to="/search">
             Find
           </NavLink>
+          <NavLink className={navClass} to="/competitions">
+            Competitions
+          </NavLink>
+          <NavLink className={navClass} to="/majors">
+            Find a Major
+          </NavLink>
           <NavLink className={navClass} to="/compare">
             Compare
           </NavLink>
           <NavLink className={navClass} to="/shortlist">
             Saved
             {shortlist.items.length > 0 ? <span className="nav-count">{shortlist.items.length}</span> : null}
+          </NavLink>
+          <NavLink className={navClass} to="/checkpoints">
+            Checkpoints
+            {checkpoints.items.length > 0 ? <span className="nav-count">{checkpoints.items.length}</span> : null}
           </NavLink>
           <NavLink className={navClass} to="/coverage">
             Coverage
@@ -86,6 +100,7 @@ function Header() {
 
 function BottomNav() {
   const shortlist = useShortlist();
+  const checkpoints = useCheckpoints();
   const location = useLocation();
   const exploreActive =
     location.pathname === '/' ||
@@ -101,6 +116,17 @@ function BottomNav() {
           <path d="m15.5 15.5 4.5 4.5" strokeLinecap="round" />
         </svg>
         <span>Explore</span>
+      </Link>
+      <Link
+        to="/competitions"
+        className={
+          location.pathname.startsWith('/competitions') ? 'bottom-nav__item bottom-nav__item--active' : 'bottom-nav__item'
+        }
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Zm10 1h3a1 1 0 0 1 1 1c0 2.5-2 4-4 4M7 5H4a1 1 0 0 0-1 1c0 2.5 2 4 4 4" />
+        </svg>
+        <span>Compete</span>
       </Link>
       <Link
         to="/compare"
@@ -124,13 +150,27 @@ function BottomNav() {
         <span>Saved</span>
       </Link>
       <Link
-        to="/coverage"
-        className={location.pathname.startsWith('/coverage') ? 'bottom-nav__item bottom-nav__item--active' : 'bottom-nav__item'}
+        to="/checkpoints"
+        className={location.pathname.startsWith('/checkpoints') ? 'bottom-nav__item bottom-nav__item--active' : 'bottom-nav__item'}
+      >
+        <span className="bottom-nav__icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="m5 4 7 3 7-3v7l-7 9-7-9V4Z" strokeLinejoin="round" />
+            <path d="M12 8v4m0 0 3 2m-3-2-3 2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {checkpoints.items.length > 0 ? <span className="bottom-nav__count">{checkpoints.items.length}</span> : null}
+        </span>
+        <span>Checkpoints</span>
+      </Link>
+      <Link
+        to="/majors"
+        className={location.pathname.startsWith('/majors') ? 'bottom-nav__item bottom-nav__item--active' : 'bottom-nav__item'}
       >
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="M4 20V10m6 10V4m6 16v-7m4 7H2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" strokeLinejoin="round" />
         </svg>
-        <span>Data</span>
+        <span>Majors</span>
       </Link>
     </nav>
   );
@@ -162,6 +202,9 @@ function Footer() {
           <Link to="/subjects">Subjects</Link>
           <Link to="/compare">Compare</Link>
           <Link to="/shortlist">Saved shortlist</Link>
+          <Link to="/checkpoints">Checkpoints (snapshots)</Link>
+          <Link to="/competitions">Free competitions &amp; portfolio</Link>
+          <Link to="/majors">Find my major</Link>
         </nav>
 
         <nav className="footer-col" aria-label="Trust and data">
@@ -179,11 +222,23 @@ function Footer() {
           {meta ? (
             <>
               <p>
-                Directory: <strong>{meta.coverage.directoryAsOf}</strong>
+                Directory snapshot: <strong>{meta.coverage.directoryAsOf}</strong>
                 <br />
                 Source-checked profiles: <strong>{meta.coverage.totals.sourceChecked}</strong>
                 <br />
-                Dataset built: <strong>{formatDateTime(meta.generatedAt)}</strong>
+                Living-cost profiles: <strong>{formatNumber(meta.coverage.totals.recordsWithLivingCosts ?? 0)}</strong>
+                <br />
+                Dataset created: <strong>{formatDateTime(meta.generatedAt)}</strong>
+                <br />
+                Last updated:{' '}
+                <strong>
+                  {formatDateTime(
+                    [meta.generatedAt, ...meta.coverage.updateHistory.map((entry) => entry.at)]
+                      .filter(Boolean)
+                      .sort()
+                      .pop() ?? meta.generatedAt,
+                  )}
+                </strong>
               </p>
               <p className="footer-muted">
                 Retrieved is not the same as updated. Official pages are read on the date shown on each fact.
@@ -219,8 +274,9 @@ function Footer() {
 }
 
 export function Layout() {
+  const location = useLocation();
   return (
-    <>
+    <CostPreferencesProvider>
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -228,10 +284,12 @@ export function Layout() {
       <OfflineBanner />
       <RouteFocus />
       <main id="main" tabIndex={-1} className="site-main">
-        <Outlet />
+        <ErrorBoundary resetKey={location.pathname} title="This page could not be displayed">
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <BottomNav />
       <Footer />
-    </>
+    </CostPreferencesProvider>
   );
 }

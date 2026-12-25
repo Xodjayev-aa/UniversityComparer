@@ -2,8 +2,22 @@ import type { Institution } from '../../shared/types';
 import type { SavedInstitution } from './storage';
 import type { ComparisonResult, CompareOptions } from './compare';
 import { formatDate, formatFeeAmount, sourceAge } from './format';
+import { formatCostRange } from './compare';
+import { annualLivingRange, resolveLivingCosts } from '../../shared/livingCosts';
+import { convertRange } from '../../shared/fx';
 import { APPLICANT_LABELS, DEGREE_LABELS, FEE_COVERAGE_LABELS, subjectLabel } from '../../shared/taxonomy';
 import { verificationInfo } from './labels';
+import type { Competition } from '../../shared/competitions';
+import { competitionSubjectLabel } from '../../shared/competitions';
+import { PORTFOLIO_STATUS_LABELS, type PortfolioItem } from './portfolio';
+import {
+  competitionsForMajor,
+  explainMajorMatch,
+  interestLabel,
+  workStyleLabel,
+  type MajorAnswers,
+  type MajorMatch,
+} from '../../shared/majors';
 
 function markdownCell(value: string | null | undefined): string {
   return (value ?? 'Not available').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
@@ -27,6 +41,8 @@ export function buildShortlistCsv(items: SavedInstitution[], includeNotes = fals
     'Website',
     'Source-checked programmes',
     'Has source-checked fee data',
+    'Est. annual living (modeled, USD)',
+    'System / parent (lineage)',
     ...(includeNotes ? ['Private notes'] : []),
   ];
   const rows = items.map((item) => [
@@ -39,6 +55,10 @@ export function buildShortlistCsv(items: SavedInstitution[], includeNotes = fals
     item.summary.website ?? 'Not available',
     item.summary.programs.count,
     item.summary.hasFeeFacts ? 'yes' : 'no source-checked fee fact',
+    item.summary.livingAnnualUsd
+      ? `${item.summary.livingAnnualUsd.min}-${item.summary.livingAnnualUsd.max} USD (${item.summary.livingCosts?.basis ?? 'modeled-estimate'})`
+      : 'Not available',
+    item.summary.lineage?.parent?.name ?? item.summary.lineage?.systemName ?? 'Not available',
     ...(includeNotes ? [item.notes] : []),
   ]);
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
@@ -139,6 +159,61 @@ export function buildComparisonMarkdown(
   });
   row('Annual fee (selected basis)', feeValues);
 
+  const rangeOr = (value: { min: number; max: number; currency: string } | null | undefined) =>
+    value ? formatCostRange(value) : 'Not available';
+  row(
+    'Housing / dorm (monthly)',
+    records.map((record) => {
+      const profile = resolveLivingCosts(record);
+      return `${rangeOr(profile.housing.dormMonthly)} dorm · ${rangeOr(profile.housing.rentalMonthly)} rental (${profile.basis})`;
+    }),
+  );
+  row(
+    'Food (monthly)',
+    records.map((record) => {
+      const profile = resolveLivingCosts(record);
+      return `${rangeOr(profile.food.mealPlanMonthly)} meal plan · ${rangeOr(profile.food.groceriesMonthly)} groceries`;
+    }),
+  );
+  row(
+    'Environment: utilities + transit (monthly)',
+    records.map((record) => {
+      const profile = resolveLivingCosts(record);
+      const utilities = rangeOr(profile.environment.utilitiesMonthly);
+      const transport = rangeOr(profile.environment.transportMonthly);
+      return profile.environment.costOfLivingIndex !== null
+        ? `${utilities} + ${transport} (COL ${profile.environment.costOfLivingIndex})`
+        : `${utilities} + ${transport}`;
+    }),
+  );
+  row(
+    'Est. living total (annual, 9-mo)',
+    records.map((record) => {
+      const profile = resolveLivingCosts(record);
+      const annual = annualLivingRange(profile);
+      const usd = annual ? convertRange(annual, 'USD') : null;
+      return `${rangeOr(annual)}${usd ? ` (${formatCostRange(usd)} at indicative FX)` : ''} — ${profile.basis}`;
+    }),
+  );
+  row(
+    'Est. annual total (tuition + living)',
+    result.evaluations.map((evaluation) =>
+      evaluation.estimatedAnnualTotal
+        ? `${formatCostRange(evaluation.estimatedAnnualTotal)}${evaluation.estimatedIncludesTuition ? '' : ' (living only — tuition missing)'}`
+        : 'Not available',
+    ),
+  );
+  row(
+    'Lineage (parent / system)',
+    records.map((record) => {
+      const lineage = record.lineage;
+      if (!lineage) return 'Not available';
+      const parent = lineage.parent ? `${lineage.parent.name} [${lineage.systemBasis ?? 'reported'}]` : '';
+      const system = lineage.systemName ? `System: ${lineage.systemName}` : '';
+      return [parent, system].filter(Boolean).join(' · ') || 'Not available';
+    }),
+  );
+
   const matchingValues = result.evaluations.map((evaluation) => {
     if (evaluation.programData === 'unavailable') return 'Programme data not available';
     if (evaluation.matchingPrograms.length === 0) return 'No matching programme listed';
@@ -198,4 +273,137 @@ export function downloadText(filename: string, contents: string, mimeType: strin
 
 export function exportFilename(prefix: string, extension: string): string {
   return `${prefix}-${new Date().toISOString().slice(0, 10)}.${extension}`;
+}
+
+export interface PortfolioExportRow {
+  competition: Competition;
+  item: PortfolioItem;
+}
+
+function sortedPortfolioRows(rows: PortfolioExportRow[]): PortfolioExportRow[] {
+  return [...rows].sort((a, b) => {
+    const aDeadline = a.competition.deadline ?? '9999-12-31';
+    const bDeadline = b.competition.deadline ?? '9999-12-31';
+    if (aDeadline !== bDeadline) return aDeadline < bDeadline ? -1 : 1;
+    return a.competition.name.localeCompare(b.competition.name, 'en');
+  });
+}
+
+export function buildPortfolioMarkdown(rows: PortfolioExportRow[], includeNotes = false): string {
+  const sorted = sortedPortfolioRows(rows);
+  const lines = [
+    '# My competitions portfolio — UniScope',
+    '',
+    `Exported ${new Date().toISOString().slice(0, 10)} from your UniScope portfolio (saved on this device only).`,
+    includeNotes
+      ? '**Your private notes are included in this file. Do not share it publicly unless you intend to.**'
+      : 'Private notes are not included.',
+    'Deadlines and fees were checked against organizer pages on the “verified” date shown per competition — always confirm on the official site before entering. “Free” means no entry fee; travel or materials may still cost.',
+    '',
+  ];
+  for (const { competition, item } of sorted) {
+    lines.push(`## ${competition.name}`);
+    lines.push('');
+    lines.push(`- Organizer: ${competition.organizer}`);
+    lines.push(`- Official site: ${competition.url}`);
+    lines.push(`- Format: ${competition.format}${competition.formatNote ? ` — ${competition.formatNote}` : ''}`);
+    lines.push(`- Entry fee: ${competition.feeText}`);
+    lines.push(`- Eligibility: ${competition.eligibilityNote}`);
+    lines.push(`- Who can enter: ${competition.audienceText} · ${competition.teamText}`);
+    lines.push(`- Subjects: ${competition.subjects.map(competitionSubjectLabel).join(', ')}`);
+    lines.push(
+      competition.deadline
+        ? `- Deadline: ${formatDate(competition.deadline)} (${competition.deadlineText})`
+        : `- Deadline: ${competition.deadlineText}`,
+    );
+    lines.push(`- My status: ${PORTFOLIO_STATUS_LABELS[item.status]}`);
+    lines.push(`- Added to portfolio: ${formatDate(item.addedAt.slice(0, 10))}`);
+    lines.push(
+      `- Data note: ${competition.basis === 'official-source-checked' ? 'Official details checked' : 'Reported — confirm on the official site'} ${formatDate(competition.verifiedAt)}`,
+    );
+    if (includeNotes && item.note.trim()) {
+      lines.push('');
+      lines.push('**My note:**');
+      lines.push('');
+      lines.push(item.note.trim());
+    }
+    lines.push('');
+  }
+  lines.push('---');
+  lines.push(
+    'UniScope lists competitions without ranking students or guaranteeing eligibility, prizes or admission outcomes. Eligibility is the organizer’s decision — read their rules.',
+  );
+  return lines.join('\n');
+}
+
+export function buildPortfolioCsv(rows: PortfolioExportRow[], includeNotes = false): string {
+  const headers = [
+    'Name',
+    'Organizer',
+    'Official site',
+    'Format',
+    'Entry fee',
+    'Eligibility',
+    'Audience',
+    'Deadline (ISO)',
+    'Deadline note',
+    'Status',
+    'Added at',
+    ...(includeNotes ? ['Private note'] : []),
+  ];
+  const dataRows = sortedPortfolioRows(rows).map(({ competition, item }) => [
+    competition.name,
+    competition.organizer,
+    competition.url,
+    competition.format,
+    `${competition.feeKind}: ${competition.feeText}`,
+    competition.eligibilityNote,
+    competition.audienceText,
+    competition.deadline ?? 'Not announced',
+    competition.deadlineText,
+    PORTFOLIO_STATUS_LABELS[item.status],
+    item.addedAt.slice(0, 10),
+    ...(includeNotes ? [item.note] : []),
+  ]);
+  return [headers, ...dataRows].map((row) => row.map(csvCell).join(',')).join('\n');
+}
+
+export function buildMajorsMarkdown(matches: MajorMatch[], answers: MajorAnswers): string {
+  const lines = [
+    '# Find My Major — UniScope',
+    '',
+    `Generated ${new Date().toISOString().slice(0, 10)} from your answers on this device. Nothing was uploaded.`,
+    '',
+    `Interests: ${answers.interests.length > 0 ? answers.interests.map(interestLabel).join(', ') : '—'}`,
+    `Preferred work style: ${answers.style ? workStyleLabel(answers.style) : '—'}`,
+    `Favorite subjects: ${answers.subjects.length > 0 ? answers.subjects.map(subjectLabel).join(', ') : '—'}`,
+    '',
+    'A match is a starting point, not a verdict. Try the beginner projects first — liking the work matters more than the label.',
+    '',
+  ];
+  matches.forEach((match, index) => {
+    const { major } = match;
+    lines.push(`## ${index + 1}. ${major.name}`);
+    lines.push('');
+    lines.push(explainMajorMatch(match));
+    lines.push('');
+    lines.push('**Try before you commit:**');
+    for (const step of major.tryNext) lines.push(`- ${step}`);
+    const competitions = competitionsForMajor(major);
+    if (competitions.length > 0) {
+      lines.push('');
+      lines.push('**Relevant free competitions to try:**');
+      for (const competition of competitions) {
+        lines.push(
+          `- [${competition.name}](${competition.url}) — ${competition.deadline ? `deadline ${formatDate(competition.deadline)}` : competition.deadlineText} · ${competition.feeKind === 'free' ? 'Free entry' : competition.feeText}`,
+        );
+      }
+    }
+    lines.push('');
+  });
+  lines.push('---');
+  lines.push(
+    'UniScope does not choose for you and does not rank majors by earnings or prestige. Eligibility, deadlines and fees change — confirm on the organizer’s official site (competition details checked 25 Dec 2026).',
+  );
+  return lines.join('\n');
 }

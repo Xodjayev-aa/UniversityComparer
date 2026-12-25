@@ -30,6 +30,12 @@ export function buildCoverage(options: {
   let recordsWithRecognition = 0;
   let recordsWithFeeFacts = 0;
   let curatedFacts = 0;
+  let recordsWithLivingCosts = 0;
+  let modeledLivingCosts = 0;
+  let verifiedLivingCosts = 0;
+  let recordsWithLineage = 0;
+  let registryReportedParents = 0;
+  let openalexRecords = 0;
 
   for (const record of records) {
     const country = countries.get(record.country.code) ?? {
@@ -137,6 +143,12 @@ export function buildCoverage(options: {
       officialSourceDomains: officialDomains.size,
       recordsWithRecognition,
       recordsWithFeeFacts,
+      recordsWithLivingCosts,
+      modeledLivingCosts,
+      verifiedLivingCosts,
+      recordsWithLineage,
+      registryReportedParents,
+      openalexRecords,
     },
     countries: countryList,
     gaps,
@@ -162,6 +174,9 @@ export function renderCoverageMarkdown(coverage: CoverageStats): string {
   lines.push(`- Recognition facts: ${coverage.totals.recognitionFacts.toLocaleString('en')}`);
   lines.push(`- Official source pages read: ${coverage.totals.officialSourcePages.toLocaleString('en')}`);
   lines.push(`- Curated facts: ${coverage.totals.curatedFacts.toLocaleString('en')}`);
+  lines.push(`- Records with living-cost profiles: ${coverage.totals.recordsWithLivingCosts.toLocaleString('en')} (modeled: ${coverage.totals.modeledLivingCosts.toLocaleString('en')}; source-checked/reported: ${coverage.totals.verifiedLivingCosts.toLocaleString('en')})`);
+  lines.push(`- Records with lineage: ${coverage.totals.recordsWithLineage.toLocaleString('en')} (registry-reported parents: ${coverage.totals.registryReportedParents.toLocaleString('en')})`);
+  lines.push(`- OpenAlex-sourced records: ${coverage.totals.openalexRecords.toLocaleString('en')}`);
   lines.push('');
   lines.push('## Sources');
   lines.push('');

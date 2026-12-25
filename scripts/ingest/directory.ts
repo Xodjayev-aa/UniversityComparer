@@ -39,6 +39,20 @@ export interface RorOrganisation {
   domains?: string[];
   links?: Array<{ type?: string; value?: string }>;
   established?: number | null;
+  /** ROR v2 relationships: e.g. { type: 'Parent', target: 'https://ror.org/…' }. */
+  relationships?: Array<{ type?: string; target?: string }>;
+}
+
+/** Extract a registry-reported parent ROR id, defensively (schema varies). */
+export function rorParentId(organisation: RorOrganisation): string | null {
+  for (const rel of organisation.relationships ?? []) {
+    if (typeof rel?.type === 'string' && rel.type.toLowerCase() === 'parent' && typeof rel.target === 'string') {
+      const target = rel.target.trim();
+      if (/^https?:\/\//i.test(target)) return target;
+      if (/^[\w-]+$/.test(target)) return `https://ror.org/${target}`;
+    }
+  }
+  return null;
 }
 
 export interface HipoEntry {
@@ -537,6 +551,24 @@ function mapRorOrganisation(organisation: RorOrganisation, fetched: FetchedSourc
     },
     sources: [rorLink],
     dataNotes,
+    lineage: (() => {
+      const parentRorId = rorParentId(organisation);
+      if (!parentRorId) return null;
+      return {
+        parent: {
+          institutionId: null,
+          name: 'Parent organisation (ROR relationship — name resolved at build)',
+          rorId: parentRorId,
+          openAlexId: null,
+        },
+        parentRorId,
+        systemName: null,
+        systemBasis: 'registry-reported' as const,
+        classification: /\bcampus\b/i.test(primary) ? ('campus' as const) : ('main' as const),
+        branches: [],
+        affiliated: [],
+      };
+    })(),
   };
 }
 

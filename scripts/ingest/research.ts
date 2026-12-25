@@ -358,6 +358,41 @@ function applyResearch(record: Institution, research: ResearchFileInput, key: st
   const primary = research.names.primary?.trim() || research.match.name || record.names.primary;
   const formerNames = [...new Set([...record.names.formerNames, ...(research.names.formerNames ?? [])])];
 
+  const livingCostsProfile = research.livingCosts
+    ? (() => {
+        const source = sources[research.livingCosts.source]!;
+        usedSources.push(source);
+        facts += 1;
+        const rangeOrNull = (value: { min: number; max: number; currency: string } | null | undefined) =>
+          value ? { min: value.min, max: value.max, currency: value.currency } : null;
+        return {
+          currency: research.livingCosts.currency,
+          basis: research.livingCosts.basis,
+          methodology: research.livingCosts.methodology ?? 'official-page-read',
+          modeledAt: source.retrievedAt,
+          academicYear: research.livingCosts.academicYear,
+          housing: {
+            dormMonthly: rangeOrNull(research.livingCosts.housing.dormMonthly),
+            rentalMonthly: rangeOrNull(research.livingCosts.housing.rentalMonthly),
+            notes: research.livingCosts.housing.notes ?? null,
+          },
+          food: {
+            mealPlanMonthly: rangeOrNull(research.livingCosts.food.mealPlanMonthly),
+            groceriesMonthly: rangeOrNull(research.livingCosts.food.groceriesMonthly),
+            notes: research.livingCosts.food.notes ?? null,
+          },
+          environment: {
+            utilitiesMonthly: rangeOrNull(research.livingCosts.environment.utilitiesMonthly),
+            transportMonthly: rangeOrNull(research.livingCosts.environment.transportMonthly),
+            costOfLivingIndex: research.livingCosts.environment.costOfLivingIndex ?? null,
+            climateNotes: research.livingCosts.environment.climateNotes ?? [],
+            notes: research.livingCosts.environment.notes ?? null,
+          },
+          source,
+        };
+      })()
+    : null;
+
   const allSources = uniqueSources([...usedSources, ...record.sources]);
   const languages = [...new Set([...research.languages, ...programs.map((program) => program.language).filter((value): value is string => Boolean(value))])];
   const studyModes = [...new Set([...research.studyModes, ...programs.flatMap((program) => program.studyModes)])];
@@ -401,6 +436,7 @@ function applyResearch(record: Institution, research: ResearchFileInput, key: st
       note: `We read the linked official pages on the dates shown. ${facts} sourced fact${facts === 1 ? '' : 's'} in this release. Pages can change; this is not a guarantee of currentness.`,
     },
     sources: allSources,
+    livingCosts: livingCostsProfile ?? record.livingCosts ?? null,
     dataNotes: [
       curatedNote,
       ...(record.scope === 'education' ? ['This record was previously in the broader education scope and is now presented as a university because an official page was checked.'] : []),
