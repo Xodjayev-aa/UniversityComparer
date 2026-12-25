@@ -193,7 +193,64 @@ export const locationSchema = z.object({
   latitude: z.number().min(-90).max(90).nullable(),
   longitude: z.number().min(-180).max(180).nullable(),
   role: z.enum(['primary', 'additional']),
-  source: z.enum(['ror', 'hipo', 'official']),
+  source: z.enum(['ror', 'hipo', 'official', 'openalex']),
+});
+
+export const costRangeSchema = z
+  .object({
+    min: z.number().nonnegative().finite(),
+    max: z.number().nonnegative().finite(),
+    currency,
+  })
+  .superRefine((range, ctx) => {
+    if (range.max < range.min) {
+      ctx.addIssue({ code: 'custom', message: 'The range maximum must be ≥ the minimum' });
+    }
+  });
+
+const nullableCostRange = costRangeSchema.nullable();
+
+export const livingCostProfileSchema = z.object({
+  currency,
+  basis: z.enum(['source-checked', 'reported', 'modeled-estimate']),
+  methodology: z.string().min(1).max(120),
+  modeledAt: isoDate,
+  academicYear: z.string().min(1).max(30),
+  housing: z.object({
+    dormMonthly: nullableCostRange,
+    rentalMonthly: nullableCostRange,
+    notes: z.string().max(600).nullable(),
+  }),
+  food: z.object({
+    mealPlanMonthly: nullableCostRange,
+    groceriesMonthly: nullableCostRange,
+    notes: z.string().max(600).nullable(),
+  }),
+  environment: z.object({
+    utilitiesMonthly: nullableCostRange,
+    transportMonthly: nullableCostRange,
+    costOfLivingIndex: z.number().min(0).max(500).nullable(),
+    climateNotes: z.array(z.string().min(1).max(300)).max(8),
+    notes: z.string().max(600).nullable(),
+  }),
+  source: sourceRefSchema.nullable(),
+});
+
+export const lineageRefSchema = z.object({
+  institutionId: z.string().max(100).nullable(),
+  name: z.string().min(1).max(300),
+  rorId: httpUrlSchema.nullable(),
+  openAlexId: z.string().max(200).nullable(),
+});
+
+export const lineageSchema = z.object({
+  parent: lineageRefSchema.nullable(),
+  parentRorId: httpUrlSchema.nullable(),
+  systemName: z.string().min(1).max(200).nullable(),
+  systemBasis: z.enum(['registry-reported', 'name-grouping']).nullable(),
+  classification: z.enum(['main', 'campus', 'affiliated']),
+  branches: z.array(lineageRefSchema).max(40),
+  affiliated: z.array(lineageRefSchema).max(40),
 });
 
 export const institutionSchema = z
@@ -212,7 +269,7 @@ export const institutionSchema = z
           z.object({
             lang: z.string().min(2).max(20),
             value: z.string().min(1).max(300),
-            source: z.enum(['ror', 'hipo', 'official']),
+            source: z.enum(['ror', 'hipo', 'official', 'openalex']),
             type: z.string().max(40),
           }),
         )
@@ -259,6 +316,10 @@ export const institutionSchema = z
     }),
     sources: z.array(sourceRefSchema).max(120),
     dataNotes: z.array(z.string().min(1).max(600)).max(20),
+    // Optional for backward compatibility with builds before the living-cost
+    // layer; ingestion now writes a profile (modeled or sourced) per record.
+    livingCosts: livingCostProfileSchema.nullish(),
+    lineage: lineageSchema.nullish(),
   })
   .superRefine((institution, ctx) => {
     const factArrays = [
@@ -288,6 +349,20 @@ export const institutionSchema = z
         code: 'custom',
         message: 'Source-checked profiles need a lastCheckedAt date',
         path: ['verification', 'lastCheckedAt'],
+      });
+    }
+    if (institution.livingCosts?.basis === 'source-checked' && !institution.livingCosts.source) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Source-checked living costs need a source page',
+        path: ['livingCosts', 'source'],
+      });
+    }
+    if (institution.livingCosts?.basis === 'modeled-estimate' && institution.livingCosts.source) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Modeled living-cost estimates must not carry a source-checked source page',
+        path: ['livingCosts', 'source'],
       });
     }
     const ids = new Set<string>();
@@ -461,6 +536,31 @@ const compactLinkSchema = z.object({
   source: z.string().min(1),
 });
 
+const compactLivingCostSchema = z.object({
+  currency,
+  basis: z.enum(['source-checked', 'reported']),
+  methodology: z.string().min(1).max(120).optional(),
+  academicYear: z.string().min(1).max(30),
+  housing: z.object({
+    dormMonthly: costRangeSchema.nullish(),
+    rentalMonthly: costRangeSchema.nullish(),
+    notes: z.string().max(600).nullish(),
+  }),
+  food: z.object({
+    mealPlanMonthly: costRangeSchema.nullish(),
+    groceriesMonthly: costRangeSchema.nullish(),
+    notes: z.string().max(600).nullish(),
+  }),
+  environment: z.object({
+    utilitiesMonthly: costRangeSchema.nullish(),
+    transportMonthly: costRangeSchema.nullish(),
+    costOfLivingIndex: z.number().min(0).max(500).nullish(),
+    climateNotes: z.array(z.string().min(1).max(300)).max(8).default([]),
+    notes: z.string().max(600).nullish(),
+  }),
+  source: z.string().min(1),
+});
+
 export const researchFileSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -539,6 +639,7 @@ export const researchFileSchema = z
       })
       .default(() => ({ requirements: [], deadlines: [], links: [] })),
     dataNotes: z.array(z.string().min(1).max(600)).max(20).default([]),
+    livingCosts: compactLivingCostSchema.nullish(),
     sources: z.record(z.string().min(1).max(60), sourceInputSchema),
     /** Set only when the institution deliberately has no directory record. */
     allowUnmatched: z.boolean().default(false),
@@ -559,6 +660,7 @@ export const researchFileSchema = z
       }
     };
     checkSource(research.profileSource, ['profileSource']);
+    if (research.livingCosts) checkSource(research.livingCosts.source, ['livingCosts', 'source']);
     research.campuses.forEach((campus, index) => checkSource(campus.source, ['campuses', index, 'source']));
     research.recognition.forEach((entry, index) => checkSource(entry.source, ['recognition', index, 'source']));
     research.tuition.forEach((fee, index) => checkSource(fee.source, ['tuition', index, 'source']));

@@ -1,6 +1,7 @@
 import type {
   DegreeLevel,
   Facets,
+  InstitutionKind,
   InstitutionSummary,
   Region,
   SearchResponse,
@@ -11,6 +12,8 @@ import { compactText, foldText } from '../shared/text.js';
 import { summarize, type DataStore, type SearchEntry } from './data.js';
 
 export type SearchScope = 'university' | 'education' | 'all';
+
+export type SearchSort = 'relevance' | 'name' | 'cost-asc' | 'cost-desc';
 
 export interface SearchInput {
   q: string;
@@ -23,9 +26,44 @@ export interface SearchInput {
   subject: string | null;
   fees: boolean;
   profileOnly: boolean;
+  kind: InstitutionKind | null;
+  tag: string | null;
+  /** Modeled annual living-cost range in USD (inclusive bounds). */
+  minAnnualUsd: number | null;
+  maxAnnualUsd: number | null;
   page: number;
   pageSize: number;
-  sort: 'relevance' | 'name';
+  sort: SearchSort;
+}
+
+const KINDS = new Set<string>([
+  'university',
+  'technical-university',
+  'college',
+  'institute',
+  'academy',
+  'not-classified',
+]);
+
+const TAG_LABELS: Record<string, string> = {
+  'source-checked': 'Source-checked profile',
+  'has-fees': 'Has source-checked fees',
+  'has-recognition': 'Has recognition entry',
+  'has-campuses': 'Has listed campuses',
+  'has-website': 'Has official website',
+  'has-city': 'Has a recorded city',
+  'in-system': 'In a university system',
+  campus: 'Campus institution',
+  'kind-university': 'University',
+  'kind-technical-university': 'Technical university',
+  'kind-college': 'College',
+  'kind-institute': 'Institute',
+  'kind-academy': 'Academy',
+  'kind-not-classified': 'Not classified',
+};
+
+export function tagLabel(tag: string): string {
+  return TAG_LABELS[tag] ?? tag;
 }
 
 const REGIONS = new Set<string>(['Africa', 'Americas', 'Asia', 'Europe', 'Oceania', 'Other']);
@@ -49,6 +87,15 @@ export function parseSearchParams(params: URLSearchParams): SearchInput {
   const language = (params.get('language') ?? '').trim().toLowerCase().slice(0, 20);
   const page = Math.min(100_000, Math.max(1, intParam(params.get('page')) ?? 1));
   const pageSize = Math.min(100, Math.max(1, intParam(params.get('pageSize')) ?? 20));
+  const kindRaw = params.get('kind') ?? '';
+  const tagRaw = (params.get('tag') ?? '').toLowerCase().trim().slice(0, 40);
+  const usdParam = (key: string): number | null => {
+    const raw = params.get(key);
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? Math.min(10_000_000, Math.round(value)) : null;
+  };
+  const sortRaw = params.get('sort') ?? '';
   return {
     q: (params.get('q') ?? '').trim().slice(0, 120),
     scope,
@@ -60,9 +107,14 @@ export function parseSearchParams(params: URLSearchParams): SearchInput {
     subject: SUBJECTS_SET.has(subject) ? subject : null,
     fees: params.get('fees') === 'source-checked',
     profileOnly: params.get('profile') === 'source-checked',
+    kind: KINDS.has(kindRaw) ? (kindRaw as InstitutionKind) : null,
+    tag: tagRaw || null,
+    minAnnualUsd: usdParam('minCost'),
+    maxAnnualUsd: usdParam('maxCost'),
     page,
     pageSize,
-    sort: params.get('sort') === 'name' ? 'name' : 'relevance',
+    sort:
+      sortRaw === 'name' || sortRaw === 'cost-asc' || sortRaw === 'cost-desc' ? sortRaw : 'relevance',
   };
 }
 
@@ -170,16 +222,60 @@ function scopeAllows(entry: SearchEntry, scope: SearchScope): boolean {
   return entry.record.scope === scope;
 }
 
+function passesKindTagCostFilters(entry: SearchEntry, input: SearchInput): boolean {
+  if (input.kind && entry.kind !== input.kind) return false;
+  if (input.tag && !entry.tags.has(input.tag)) return false;
+  if (input.minAnnualUsd !== null || input.maxAnnualUsd !== null) {
+    if (entry.livingAnnualUsdMid === null) return false;
+    if (input.minAnnualUsd !== null && entry.livingAnnualUsdMid < input.minAnnualUsd) return false;
+    if (input.maxAnnualUsd !== null && entry.livingAnnualUsdMid > input.maxAnnualUsd) return false;
+  }
+  return true;
+}
+
+/**
+ * Fast rejection superset test: if this fails, matchQuery would score 0.
+ * Keeps 100k-record searches fast by running the detailed scoring only on
+ * plausible candidates. Must stay a superset of matchQuery's conditions.
+ */
+function quickPass(entry: SearchEntry, foldedQuery: string, compactQuery: string, tokens: string[]): boolean {
+  if (!foldedQuery) return true;
+  if (entry.allFolded.includes(foldedQuery)) return true;
+  if (compactQuery.length >= 2 && entry.allCompact.includes(compactQuery)) return true;
+  if (foldedQuery === entry.countryCode.toLowerCase()) return true;
+  if (tokens.length > 1 && tokens.every((token) => entry.allFolded.includes(token))) return true;
+  return false;
+}
+
 export function searchStore(store: DataStore, input: SearchInput): SearchResponse {
-  const scored = store.entries.map((entry) => ({ entry, match: matchQuery(entry, input.q) }));
   const scopeCounts = { university: 0, education: 0 };
-  const withheld: SearchWithheld = { programDataUnknown: 0, feeDataUnknown: 0, languageUnknown: 0 };
+  const withheld: SearchWithheld = {
+    programDataUnknown: 0,
+    feeDataUnknown: 0,
+    languageUnknown: 0,
+    costDataUnknown: 0,
+  };
   const matched: Array<{ entry: SearchEntry; match: MatchResult }> = [];
 
-  for (const candidate of scored) {
-    const { entry, match } = candidate;
+  // Start from the smallest pre-filtered bucket available. A country bucket
+  // preserves scopeCounts semantics (both scopes counted); otherwise scan
+  // all entries but reject most with one native substring test.
+  const pool = input.country ? (store.byCountry.get(input.country) ?? []) : store.entries;
+  const foldedQuery = foldText(input.q);
+  const compactQuery = compactText(input.q);
+  const tokens = foldedQuery.split(' ').filter(Boolean);
+
+  for (const entry of pool) {
+    if (input.q && !quickPass(entry, foldedQuery, compactQuery, tokens)) continue;
+    const match = input.q ? matchQuery(entry, input.q) : { score: 0, matchedOn: null };
     if (input.q && match.score === 0) continue;
     if (!passesNonProgramFilters(entry, input)) continue;
+    if (!passesKindTagCostFilters(entry, input)) {
+      if ((input.minAnnualUsd !== null || input.maxAnnualUsd !== null) && entry.livingAnnualUsdMid === null) {
+        withheld.costDataUnknown += 1;
+      }
+      continue;
+    }
     const program = passesProgramFilters(entry, input);
     if (!program.ok) {
       if (program.programUnknown) withheld.programDataUnknown += 1;
@@ -199,6 +295,19 @@ export function searchStore(store: DataStore, input: SearchInput): SearchRespons
   }
 
   matched.sort((a, b) => {
+    if (input.sort === 'cost-asc' || input.sort === 'cost-desc') {
+      const aCost = a.entry.livingAnnualUsdMid;
+      const bCost = b.entry.livingAnnualUsdMid;
+      // Unknown modeled cost sorts last in both directions; never treated as free.
+      if (aCost === null && bCost === null) {
+        return a.entry.sortName.localeCompare(b.entry.sortName, 'en');
+      }
+      if (aCost === null) return 1;
+      if (bCost === null) return -1;
+      if (aCost !== bCost) return input.sort === 'cost-asc' ? aCost - bCost : bCost - aCost;
+      if (b.match.score !== a.match.score) return b.match.score - a.match.score;
+      return a.entry.sortName.localeCompare(b.entry.sortName, 'en');
+    }
     if (input.sort === 'name' || !input.q) {
       if (a.entry.verified !== b.entry.verified) return a.entry.verified ? -1 : 1;
       return a.entry.sortName.localeCompare(b.entry.sortName, 'en') || a.entry.countryCode.localeCompare(b.entry.countryCode);
@@ -259,11 +368,17 @@ export function searchStore(store: DataStore, input: SearchInput): SearchRespons
   };
 }
 
+const facetCache = new WeakMap<DataStore, Facets>();
+
 export function buildFacets(store: DataStore): Facets {
+  const cached = facetCache.get(store);
+  if (cached) return cached;
   const countries = new Map<string, { code: string; name: string; region: Region; universityRecords: number; sourceChecked: number }>();
   const subjects = new Map<string, { programCount: number; institutions: Set<string> }>();
   const languages = new Map<string, number>();
   const degrees = new Map<DegreeLevel, number>();
+  const kinds = new Map<string, number>();
+  const tags = new Map<string, number>();
 
   for (const entry of store.entries) {
     if (entry.record.scope === 'university') {
@@ -278,7 +393,9 @@ export function buildFacets(store: DataStore): Facets {
       if (entry.verified) country.sourceChecked += 1;
       countries.set(entry.countryCode, country);
     }
-    for (const program of entry.record.programs) {
+    kinds.set(entry.kind, (kinds.get(entry.kind) ?? 0) + 1);
+    for (const tag of entry.tags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    for (const program of entry.record.programs ?? []) {
       const subject = subjects.get(program.subjectArea) ?? { programCount: 0, institutions: new Set<string>() };
       subject.programCount += 1;
       subject.institutions.add(entry.id);
@@ -288,7 +405,7 @@ export function buildFacets(store: DataStore): Facets {
     }
   }
 
-  return {
+  const facets: Facets = {
     countries: [...countries.values()]
       .filter((country) => country.universityRecords > 0)
       .sort((a, b) => a.name.localeCompare(b.name, 'en')),
@@ -306,6 +423,16 @@ export function buildFacets(store: DataStore): Facets {
       label: level.label,
       programCount: degrees.get(level.id) ?? 0,
     })),
+    kinds: [...kinds.entries()]
+      .map(([id, count]) => ({ id: id as InstitutionKind, label: tagLabel(`kind-${id}`), count }))
+      .filter((kind) => kind.count > 0)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+    tags: [...tags.entries()]
+      .map(([id, count]) => ({ id, label: tagLabel(id), count }))
+      .filter((tag) => tag.count > 0 && !tag.id.startsWith('kind-'))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
     totals: store.coverage.totals,
   };
+  facetCache.set(store, facets);
+  return facets;
 }

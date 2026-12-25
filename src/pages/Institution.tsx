@@ -18,7 +18,9 @@ import { Badge, ScopeBadge, VerificationBadge } from '../components/Badge';
 import { SaveButton } from '../components/SaveButton';
 import { DeadlineList, FeeTable, LastChecked, ProgramCard, RecognitionCard, RequirementsList, ScholarshipCard } from '../components/Facts';
 import { FactSource, SourceList } from '../components/Provenance';
-import { BackLink, EmptyBlock, ErrorBlock, LoadingBlock, Missing, Notice } from '../components/States';
+import { BackLink, EmptyBlock, ErrorBlock, Missing, Notice, ProfileSkeleton } from '../components/States';
+import { LivingCostsSection } from '../components/CostComponents';
+import { LineageSection } from '../components/Lineage';
 
 function degreeOrder(level: DegreeLevel): number {
   return ['bachelor', 'master', 'doctorate', 'non-degree'].indexOf(level);
@@ -60,7 +62,7 @@ export function InstitutionPage() {
   if (result.loading && !result.data) {
     return (
       <div className="container page">
-        <LoadingBlock label="Loading profile" />
+        <ProfileSkeleton label="Loading profile" />
       </div>
     );
   }
@@ -326,16 +328,16 @@ function ProfileView({
         </Notice>
       ) : null}
 
-      {sourceChecked ? (
-        <nav className="profile-nav" aria-label="Profile sections">
-          <a href="#overview">Overview</a>
-          <a href="#programmes">Programmes</a>
-          <a href="#costs">Costs</a>
-          <a href="#admissions">Admissions</a>
-          <a href="#recognition">Recognition</a>
-          <a href="#sources">Sources</a>
-        </nav>
-      ) : null}
+      <nav className="profile-nav" aria-label="Profile sections">
+        <a href="#overview">Overview</a>
+        {sourceChecked ? <a href="#programmes">Programmes</a> : null}
+        {sourceChecked ? <a href="#costs">Tuition</a> : null}
+        <a href="#living-costs">Living costs</a>
+        <a href="#lineage">Lineage</a>
+        {sourceChecked ? <a href="#admissions">Admissions</a> : null}
+        {sourceChecked ? <a href="#recognition">Recognition</a> : null}
+        <a href="#sources">Sources</a>
+      </nav>
 
       <div className="profile-layout">
         <div className="profile-main">
@@ -533,7 +535,7 @@ function ProfileView({
                 <h2 id="costs-title">Costs</h2>
                 <p className="section-sub">
                   Fees are contextual: the programme, applicant category, academic year and unit matter. Figures are
-                  shown in the original currency. No exchange rate or conversion is applied in this release.
+                  shown in the original currency and ranked only like-for-like. Modeled living-cost estimates below may be displayed converted at the bundled indicative FX table (dated, not live) — conversions never change tuition facts.
                 </p>
                 <h3>Institution-wide fee facts</h3>
                 <FeeTable facts={institution.tuition} />
@@ -664,6 +666,9 @@ function ProfileView({
               ) : null}
             </section>
           )}
+          <LivingCostsSection institution={institution} />
+          <LineageSection institution={institution} />
+
         </div>
 
         <aside className="profile-aside" aria-label="At a glance">
@@ -715,7 +720,7 @@ function ProfileView({
             <ul className="check-list">
               <li>Directory listing ≠ accreditation.</li>
               <li>Missing data is not zero, and not a finding of absence.</li>
-              <li>Fees are not converted; original currencies only.</li>
+              <li>Tuition keeps its original currency; modeled living costs may be shown converted at indicative FX (labeled).</li>
               <li>Programme lists are selective.</li>
               <li>No ranking or admission prediction is produced.</li>
             </ul>

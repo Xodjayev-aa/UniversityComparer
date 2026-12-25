@@ -12,6 +12,10 @@ export interface FilterValues {
   subject: string;
   fees: boolean;
   profile: boolean;
+  kind: string;
+  tag: string;
+  minCost: string;
+  maxCost: string;
 }
 
 export const EMPTY_FILTERS: FilterValues = {
@@ -23,6 +27,10 @@ export const EMPTY_FILTERS: FilterValues = {
   subject: '',
   fees: false,
   profile: false,
+  kind: '',
+  tag: '',
+  minCost: '',
+  maxCost: '',
 };
 
 export function filterCount(values: FilterValues): number {
@@ -35,8 +43,21 @@ export function filterCount(values: FilterValues): number {
     values.subject,
     values.fees ? 'fees' : '',
     values.profile ? 'profile' : '',
+    values.kind,
+    values.tag,
+    values.minCost,
+    values.maxCost,
   ].filter(Boolean).length;
 }
+
+const FALLBACK_KINDS = [
+  { id: 'university', label: 'University' },
+  { id: 'technical-university', label: 'Technical university' },
+  { id: 'college', label: 'College' },
+  { id: 'institute', label: 'Institute' },
+  { id: 'academy', label: 'Academy' },
+  { id: 'not-classified', label: 'Not classified' },
+];
 
 export function FilterSheet({
   open,
@@ -171,6 +192,68 @@ export function FilterSheet({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="filter-kind">Institution type</label>
+            <select
+              id="filter-kind"
+              value={local.kind}
+              onChange={(event) => setLocal({ ...local, kind: event.target.value })}
+            >
+              <option value="">Any type</option>
+              {(facets?.kinds.length ? facets.kinds : FALLBACK_KINDS.map((kind) => ({ ...kind, count: 0 }))).map((kind) => (
+                <option key={kind.id} value={kind.id}>
+                  {kind.label}
+                  {facets ? ` (${kind.count})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="filter-tag">Tag</label>
+            <select
+              id="filter-tag"
+              value={local.tag}
+              onChange={(event) => setLocal({ ...local, tag: event.target.value })}
+            >
+              <option value="">Any tag</option>
+              {(facets?.tags ?? []).map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.label} ({tag.count})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="filter-max-cost">Max est. living cost / year (USD)</label>
+            <input
+              id="filter-max-cost"
+              type="number"
+              min={0}
+              step={500}
+              inputMode="numeric"
+              value={local.maxCost}
+              onChange={(event) => setLocal({ ...local, maxCost: event.target.value })}
+              placeholder="e.g. 15000"
+            />
+            <span className="field-note">Modeled estimate (9-month year), converted at indicative FX. Tuition excluded.</span>
+          </div>
+
+          <div className="field">
+            <label htmlFor="filter-min-cost">Min est. living cost / year (USD)</label>
+            <input
+              id="filter-min-cost"
+              type="number"
+              min={0}
+              step={500}
+              inputMode="numeric"
+              value={local.minCost}
+              onChange={(event) => setLocal({ ...local, minCost: event.target.value })}
+              placeholder="Optional"
+            />
           </div>
 
           <div className="field">

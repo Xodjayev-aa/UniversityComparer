@@ -2,7 +2,7 @@
 
 > Generated from the current dataset. Counts describe this build only; they are not a claim of completeness.
 
-- Generated: 2026-12-05T13:22:35.001Z
+- Generated: 2026-12-25T05:19:27.344Z
 - Directory data as of: 2026-06-23
 - Records: 26,591
 - University-scope records: 20,745
@@ -14,6 +14,9 @@
 - Recognition facts: 2
 - Official source pages read: 15
 - Curated facts: 42
+- Records with living-cost profiles: 0 (modeled: 0; source-checked/reported: 0)
+- Records with lineage: 0 (registry-reported parents: 0)
+- OpenAlex-sourced records: 0
 
 ## Sources
 
@@ -303,6 +306,13 @@ Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:d768c8ae740a. 26,
 ### 2026-12-05T13:22:35.001Z
 
 Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:c604410ddc9c. 26,591 records, 20,745 university-scope, 3 source-checked profiles.
+
+- ror: v2.9 (2026-06-23) (retrieved 2026-12-05)
+- hipo: snapshot sha256:c604410ddc9c (retrieved 2026-12-05)
+
+### 2026-12-25T05:19:27.344Z
+
+Living-cost + lineage enrichment (2026-12-25): modeled profiles attached, registry parents resolved.
 
 - ror: v2.9 (2026-06-23) (retrieved 2026-12-05)
 - hipo: snapshot sha256:c604410ddc9c (retrieved 2026-12-05)

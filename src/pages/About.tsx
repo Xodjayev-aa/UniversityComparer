@@ -64,7 +64,7 @@ export function AboutPage() {
           <li>It does not claim to cover every university, programme or country. Coverage is counted and published.</li>
           <li>It does not invent tuition, fees, deadlines, scholarships, rankings or admission requirements.</li>
           <li>It does not treat directory inclusion as accreditation or as proof of degree-granting status.</li>
-          <li>It does not convert currencies without a dated, cited exchange-rate source; this release keeps original currencies.</li>
+          <li>Tuition facts keep their original currency and are never ranked across currencies. Modeled living-cost estimates may be displayed converted at a bundled, dated indicative FX table (Compiled 2026-12-01; see each figure’s note) — conversions are labeled “indicative”, never used to rank tuition, and do not turn an estimate into a quote.</li>
           <li>It does not produce a single “best university” score, quality score or personal-fit score.</li>
           <li>It does not predict admission, scholarship, visa or credential-recognition outcomes.</li>
           <li>It does not call data “live” or “verified” when it is a saved snapshot from a dated read.</li>

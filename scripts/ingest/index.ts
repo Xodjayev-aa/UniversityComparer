@@ -8,18 +8,43 @@ import { parseHipoJson, parseRorZip } from './parse';
 import { applyResearchFiles, loadResearchFiles } from './research';
 import { ensureHipoJson, ensureRorZip, sourceInfoForRun } from './sources';
 import { buildCoverage, renderCoverageMarkdown, type HistoryEntry } from '../lib/coverage';
+import { attachLivingCostsAndLineage } from './enrich';
+import {
+  fetchOpenAlexInstitutions,
+  mergeOpenAlexInto,
+  normalizeOpenAlexInstitution,
+  openAlexSourceInfo,
+} from './openalex';
 
 interface Options {
   offline: boolean;
   refresh: boolean;
   noHistory: boolean;
+  withOpenAlex: boolean;
+  openAlexLimit: number | undefined;
+  openAlexTypes: string[] | undefined;
 }
 
 function parseArgs(argv: string[]): Options {
+  const limitArg = argv.find((arg) => arg.startsWith('--openalex-limit='));
+  const parsedLimit = limitArg ? Number(limitArg.split('=')[1]) : undefined;
+  const typesArg = argv.find((arg) => arg.startsWith('--openalex-types='));
   return {
     offline: argv.includes('--offline'),
     refresh: argv.includes('--refresh'),
     noHistory: argv.includes('--no-history'),
+    withOpenAlex: argv.includes('--with-openalex'),
+    openAlexLimit:
+      parsedLimit !== undefined && Number.isFinite(parsedLimit) && parsedLimit > 0
+        ? Math.floor(parsedLimit)
+        : undefined,
+    openAlexTypes: typesArg
+      ? typesArg
+          .split('=')[1]!
+          .split(',')
+          .map((value) => value.trim().toLowerCase())
+          .filter(Boolean)
+      : undefined,
   };
 }
 
@@ -81,6 +106,41 @@ async function main(): Promise<void> {
     `[ingest] ${human(directory.records.length)} records: ${human(directory.universityScope)} university scope, ${human(directory.educationScope)} broader education`,
   );
 
+  if (options.withOpenAlex) {
+    console.info('[ingest] fetching OpenAlex institutions (cursor-paginated, cached)…');
+    const fetched = await fetchOpenAlexInstitutions({
+      cacheDir,
+      offline: options.offline,
+      refresh: options.refresh,
+      types: options.openAlexTypes,
+      limit: options.openAlexLimit,
+      mailto: process.env.OPENALEX_MAILTO,
+    });
+    sources.push(openAlexSourceInfo(fetched.meta.retrievedAt));
+    const oaRecords: Institution[] = [];
+    let oaSkipped = 0;
+    for (const raw of fetched.raw) {
+      const normalized = normalizeOpenAlexInstitution(raw, fetched.meta.retrievedAt);
+      if (!normalized) {
+        oaSkipped += 1;
+        continue;
+      }
+      const knownCountry = directory.countries.get(normalized.country.code);
+      if (knownCountry) {
+        normalized.country = { code: normalized.country.code, name: knownCountry.name };
+        normalized.region = knownCountry.region;
+        for (const location of normalized.locations) location.countryName = knownCountry.name;
+      }
+      oaRecords.push(normalized);
+    }
+    const mergedStats = mergeOpenAlexInto(directory.records, oaRecords, fetched.meta.retrievedAt);
+    console.info(
+      `[ingest] OpenAlex: ${human(fetched.raw.length)} fetched (${human(oaSkipped)} unusable), ` +
+        `${human(mergedStats.merged)} merged into existing records, ${human(mergedStats.added)} added, ${human(mergedStats.skipped)} duplicate rows skipped`,
+    );
+    console.info(`[ingest] directory plus OpenAlex: ${human(directory.records.length)} records`);
+  }
+
   console.info('[ingest] applying reviewed research files…');
   const research = await loadResearchFiles(researchDir);
   let records: Institution[] = directory.records;
@@ -104,9 +164,15 @@ async function main(): Promise<void> {
     );
   }
 
-  records.sort((a, b) => a.country.name.localeCompare(b.country.name, 'en') || a.names.primary.localeCompare(b.names.primary, 'en') || a.id.localeCompare(b.id));
-
   const generatedAt = new Date().toISOString();
+  console.info('[ingest] attaching living-cost profiles and lineage…');
+  const enrichStats = attachLivingCostsAndLineage(records, generatedAt.slice(0, 10));
+  console.info(
+    `[ingest] living costs: ${human(enrichStats.modeledLivingCosts)} modeled, ${human(enrichStats.keptLivingCosts)} sourced/reported kept; ` +
+      `lineage on ${human(enrichStats.lineageRecords)} records (${human(enrichStats.registryParentsResolved)} registry parents resolved, ${human(enrichStats.registryParentsUnresolved)} outside this build)`,
+  );
+
+  records.sort((a, b) => a.country.name.localeCompare(b.country.name, 'en') || a.names.primary.localeCompare(b.names.primary, 'en') || a.id.localeCompare(b.id));
   const directoryAsOf = ror.publishedAt ?? ror.retrievedAt;
   const dataset = {
     schemaVersion: 1 as const,

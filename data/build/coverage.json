@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T13:22:35.001Z",
+  "generatedAt": "2026-12-25T05:19:27.344Z",
   "directoryAsOf": "2026-06-23",
   "sources": [
     {
@@ -45,7 +45,13 @@
     "officialSourcePages": 15,
     "officialSourceDomains": 4,
     "recordsWithRecognition": 2,
-    "recordsWithFeeFacts": 3
+    "recordsWithFeeFacts": 3,
+    "recordsWithLivingCosts": 0,
+    "modeledLivingCosts": 0,
+    "verifiedLivingCosts": 0,
+    "recordsWithLineage": 0,
+    "registryReportedParents": 0,
+    "openalexRecords": 0
   },
   "countries": [
     {
@@ -1927,6 +1933,26 @@
         "feeFacts": 7
       },
       "note": "Directory sources: ROR v2.9 (2026-06-23); Hipo snapshot sha256:c604410ddc9c. 26,591 records, 20,745 university-scope, 3 source-checked profiles."
+    },
+    {
+      "at": "2026-12-25T05:19:27.344Z",
+      "sources": [
+        {
+          "id": "ror",
+          "release": "v2.9 (2026-06-23)",
+          "retrievedAt": "2026-12-05"
+        },
+        {
+          "id": "hipo",
+          "release": "snapshot sha256:c604410ddc9c",
+          "retrievedAt": "2026-12-05"
+        }
+      ],
+      "totals": {
+        "records": 26591,
+        "recordsWithLivingCosts": 26591
+      },
+      "note": "Living-cost + lineage enrichment (2026-12-25): modeled profiles attached, registry parents resolved."
     }
   ]
 }

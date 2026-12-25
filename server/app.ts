@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { z } from 'zod';
 import { summarize, type DataStore } from './data.js';
 import { buildFacets, parseSearchParams, searchStore } from './search.js';
+import { FX_META, FX_RATES_PER_USD } from '../shared/fx.js';
 import { ReportStore, type CorrectionReport, type ReportRepository } from './reports.js';
 import {
   adminIsConfigured,
@@ -254,6 +255,11 @@ export function createApp(options: CreateAppOptions = {}) {
     if (!active) return;
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.json(buildFacets(active));
+  });
+
+  app.get('/api/fx', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.json({ meta: FX_META, ratesPerUsd: FX_RATES_PER_USD });
   });
 
   app.get('/api/search', (req, res) => {
@@ -513,6 +519,6 @@ export function createApp(options: CreateAppOptions = {}) {
   return app;
 }
 
-function summarizeRecord(_store: DataStore, record: import('../shared/types.js').Institution) {
-  return summarize(record);
+function summarizeRecord(store: DataStore, record: import('../shared/types.js').Institution) {
+  return summarize(record, null, store.lineageFor(record));
 }

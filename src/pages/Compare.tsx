@@ -14,13 +14,20 @@ import {
   compareInstitutions,
   DEFAULT_COMPARE_OPTIONS,
   feeContextLine,
+  formatCostRange,
   type CompareOptions,
   type ComparePriority,
 } from '../lib/compare';
 import { buildComparisonMarkdown, downloadText, exportFilename } from '../lib/export';
 import { formatDate, formatFeeAmount, formatNumber, relativeSaved } from '../lib/format';
 import { COMPARE_PRIORITIES, kindLabel } from '../lib/labels';
-import { Badge, VerificationBadge } from '../components/Badge';
+import { Badge, CostBasisBadge, VerificationBadge } from '../components/Badge';
+import { CostPrefsBar } from '../components/CostComponents';
+import { SaveCheckpoint } from '../components/SaveCheckpoint';
+import { convertRange } from '../../shared/fx';
+import { annualLivingForDisplay } from '../lib/costs';
+import { displayRange } from '../lib/costs';
+import { useCostPreferences } from '../lib/preferences';
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '../components/States';
 import { SearchBar } from '../components/SearchBar';
 import type { InstitutionSummary } from '../../shared/types';
@@ -167,10 +174,26 @@ export function ComparePage() {
     ? savedRecords
     : (compareQuery.data?.items.map((item) => item.institution) ?? []);
 
+  const prefs = useCostPreferences();
   const result = useMemo(
     () => (records.length > 0 ? compareInstitutions(records, options) : null),
     [records, options],
   );
+
+  const cheapestId = useMemo(() => {
+    if (!result || result.evaluations.length < 2) return null;
+    const target = prefs.currency === 'local' ? 'USD' : prefs.currency;
+    const points = result.evaluations
+      .map((evaluation) => {
+        const total = evaluation.estimatedAnnualTotal;
+        if (!total) return null;
+        const converted = convertRange(total, target) ?? (total.currency === target ? total : null);
+        return converted ? { id: evaluation.id, mid: (converted.min + converted.max) / 2 } : null;
+      })
+      .filter((point): point is { id: string; mid: number } => Boolean(point));
+    if (points.length < 2) return null;
+    return points.reduce((a, b) => (b.mid < a.mid ? b : a)).id;
+  }, [result, prefs.currency]);
 
   const update = (patch: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams);
@@ -491,6 +514,23 @@ export function ComparePage() {
                 </div>
               </section>
 
+              <div className="compare-cost-tools">
+                <CostPrefsBar compact />
+                <SaveCheckpoint
+                  kind="compare"
+                  targetPath={`/compare?ids=${ids.join(',')}`}
+                  queryString={`ids=${ids.join(',')}`}
+                  suggestedName={records.map((record) => record.names.primary).slice(0, 2).join(' vs ')}
+                  institutions={records.map((record) => ({ id: record.id, name: record.names.primary }))}
+                />
+              </div>
+              {cheapestId ? (
+                <p className="cell-note compare-note">
+                  “Lowest modeled total” converts every total to {prefs.currency === 'local' ? 'USD' : prefs.currency} at the
+                  bundled indicative FX table for comparison only; tuition facts stay in their original currencies and the
+                  ranking of tuition itself is never currency-converted.
+                </p>
+              ) : null}
               <section className="compare-table-section" aria-labelledby="table-title">
                 <div className="section-head section-head--row">
                   <h2 id="table-title">Side by side</h2>
@@ -579,6 +619,125 @@ export function ComparePage() {
                             )}
                           </td>
                         ))}
+                      </tr>
+                      <tr>
+                        <th scope="row">Housing / dorm (monthly, est.)</th>
+                        {result.evaluations.map((evaluation) => (
+                          <td key={evaluation.id}>
+                            {(() => {
+                              const housing = displayRange(
+                                prefs.housing === 'rental'
+                                  ? evaluation.livingCosts.housing.rentalMonthly
+                                  : (evaluation.livingCosts.housing.dormMonthly ?? evaluation.livingCosts.housing.rentalMonthly),
+                                prefs,
+                              );
+                              const other = displayRange(
+                                prefs.housing === 'rental'
+                                  ? (evaluation.livingCosts.housing.dormMonthly ?? evaluation.livingCosts.housing.rentalMonthly)
+                                  : evaluation.livingCosts.housing.rentalMonthly,
+                                prefs,
+                              );
+                              return housing ? (
+                                <>
+                                  <strong>{housing.text}</strong>
+                                  <div className="cell-note">
+                                    <CostBasisBadge basis={evaluation.livingCosts.basis} compact />
+                                    {other ? ` · other ${other.text}` : ''}
+                                    {housing.converted ? ' · indicative FX' : ''}
+                                  </div>
+                                </>
+                              ) : (
+                                <span className="missing">Not available</span>
+                              );
+                            })()}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <th scope="row">Food (monthly, est.)</th>
+                        {result.evaluations.map((evaluation) => (
+                          <td key={evaluation.id}>
+                            {(() => {
+                              const food = displayRange(
+                                prefs.food === 'groceries'
+                                  ? evaluation.livingCosts.food.groceriesMonthly
+                                  : (evaluation.livingCosts.food.mealPlanMonthly ?? evaluation.livingCosts.food.groceriesMonthly),
+                                prefs,
+                              );
+                              const other = displayRange(
+                                prefs.food === 'groceries'
+                                  ? (evaluation.livingCosts.food.mealPlanMonthly ?? evaluation.livingCosts.food.groceriesMonthly)
+                                  : evaluation.livingCosts.food.groceriesMonthly,
+                                prefs,
+                              );
+                              return food ? (
+                                <>
+                                  <strong>{food.text}</strong>
+                                  <div className="cell-note">
+                                    {other ? `other ${other.text}` : ''}
+                                    {food.converted ? ' · indicative FX' : ''}
+                                  </div>
+                                </>
+                              ) : (
+                                <span className="missing">Not available</span>
+                              );
+                            })()}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <th scope="row">Environment: utilities, transit, climate</th>
+                        {result.evaluations.map((evaluation) => (
+                          <td key={evaluation.id}>
+                            <div>
+                              Utilities {displayRange(evaluation.livingCosts.environment.utilitiesMonthly, prefs)?.text ?? 'Not available'} · Transit{' '}
+                              {displayRange(evaluation.livingCosts.environment.transportMonthly, prefs)?.text ?? 'Not available'}
+                            </div>
+                            {evaluation.livingCosts.environment.costOfLivingIndex !== null ? (
+                              <div className="cell-note">Cost-of-living index {evaluation.livingCosts.environment.costOfLivingIndex}</div>
+                            ) : null}
+                            {evaluation.livingCosts.environment.climateNotes.length > 0 ? (
+                              <div className="cell-note">{evaluation.livingCosts.environment.climateNotes.join(' ')}</div>
+                            ) : null}
+                            {evaluation.livingCosts.environment.notes ? (
+                              <div className="cell-note">{evaluation.livingCosts.environment.notes}</div>
+                            ) : null}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <th scope="row">Est. annual total (tuition + living)</th>
+                        {result.evaluations.map((evaluation) => {
+                          const annual = annualLivingForDisplay(evaluation.livingCosts, prefs);
+                          const totalLocal = evaluation.estimatedAnnualTotal;
+                          const totalText = totalLocal ? formatCostRange(totalLocal) : null;
+                          const converted =
+                            totalLocal && prefs.currency !== 'local'
+                              ? convertRange(totalLocal, prefs.currency)
+                              : null;
+                          const isCheapest =
+                            cheapestId !== null && evaluation.id === cheapestId;
+                          return (
+                            <td key={evaluation.id} className={isCheapest ? 'cell--cheapest' : undefined}>
+                              {totalText ? (
+                                <>
+                                  <strong>{totalText}</strong>
+                                  {converted ? <div className="cell-note">≈ {formatCostRange(converted)} (indicative FX)</div> : null}
+                                  <div className="cell-note">
+                                    {evaluation.estimatedIncludesTuition
+                                      ? 'Tuition + living (tuition converted at indicative FX for the total only; fee row above stays original)'
+                                      : `Living only — tuition missing (living ${annual ?? 'n/a'}, ${prefs.months}-mo basis)`}
+                                    {' · '}
+                                    <CostBasisBadge basis={evaluation.livingCosts.basis} compact />
+                                  </div>
+                                  {isCheapest ? <Badge tone="positive">Lowest modeled total</Badge> : null}
+                                </>
+                              ) : (
+                                <span className="missing">Not available</span>
+                              )}
+                            </td>
+                          );
+                        })}
                       </tr>
                       <tr>
                         <th scope="row">Deadlines for this applicant</th>

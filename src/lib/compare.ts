@@ -1,12 +1,15 @@
 import type {
   ApplicantCategory,
+  CostRange,
   DegreeLevel,
   FeeFact,
   Institution,
+  LivingCostProfile,
   Program,
 } from '../../shared/types';
 import { DEGREE_LABELS, APPLICANT_LABELS, FEE_COVERAGE_LABELS, FEE_UNIT_LABELS, subjectLabel } from '../../shared/taxonomy';
-import { feeAmountForSort, formatFeeAmount, formatDate } from './format';
+import { estimateAnnualTotal, resolveLivingCosts } from '../../shared/livingCosts';
+import { feeAmountForSort, formatFeeAmount, formatDate, formatMoney } from './format';
 
 export type ComparePriority = 'balanced' | 'cost' | 'subject' | 'location';
 
@@ -59,6 +62,16 @@ export interface Evaluation {
   hardUnknowns: string[];
   rankable: boolean;
   missing: string[];
+  /** Resolved living-cost profile (stored or modeled). */
+  livingCosts: LivingCostProfile;
+  /** Estimated annual total (tuition when comparable + living), local currency. */
+  estimatedAnnualTotal: CostRange | null;
+  estimatedIncludesTuition: boolean;
+}
+
+export function formatCostRange(range: CostRange): string {
+  if (range.min === range.max) return formatMoney(range.min, range.currency);
+  return `${formatMoney(range.min, range.currency)}–${formatMoney(range.max, range.currency).replace(`${range.currency} `, '')}`;
 }
 
 export interface DimensionResult {
@@ -218,6 +231,17 @@ function evaluate(record: Institution, options: CompareOptions): Evaluation {
   if (record.recognition.length === 0) missing.push('source-checked recognition');
   if (record.verification.level !== 'source-checked') missing.push('source-checked profile');
 
+  const livingCosts = resolveLivingCosts(record);
+  const tuitionAnnual: CostRange | null =
+    best.choice && best.choice.fee.unit === 'per-year'
+      ? {
+          min: best.choice.fee.amount.min,
+          max: best.choice.fee.amount.max ?? best.choice.fee.amount.min,
+          currency: best.choice.fee.amount.currency,
+        }
+      : null;
+  const estimate = estimateAnnualTotal({ tuitionAnnual, living: livingCosts });
+
   return {
     id: record.id,
     name: record.names.primary,
@@ -236,6 +260,9 @@ function evaluate(record: Institution, options: CompareOptions): Evaluation {
     hardUnknowns,
     rankable: hardFailures.length === 0 && hardUnknowns.length === 0,
     missing,
+    livingCosts,
+    estimatedAnnualTotal: estimate.total,
+    estimatedIncludesTuition: estimate.includesTuition,
   };
 }
 
@@ -459,6 +486,13 @@ function buildTradeoffs(evaluations: Evaluation[], options: CompareOptions): Com
         ? `${evaluation.recognitionCount} source-checked recognition entr${evaluation.recognitionCount === 1 ? 'y' : 'ies'}.`
         : 'Recognition/accreditation is not source-checked in this release. Absence is not evidence of non-accreditation.',
     );
+    if (evaluation.estimatedAnnualTotal) {
+      texts.push(
+        evaluation.estimatedIncludesTuition
+          ? `Estimated annual total (tuition + living, ${evaluation.estimatedAnnualTotal.currency}): ${formatCostRange(evaluation.estimatedAnnualTotal)}. Living costs are ${evaluation.livingCosts.basis === 'modeled-estimate' ? 'modeled estimates, not institutional quotes' : 'sourced figures'}; tuition ranking above stays like-for-like in original currencies.`
+          : `Estimated living costs only (tuition not included — no comparable annual fee): ${formatCostRange(evaluation.estimatedAnnualTotal)} per year (${evaluation.livingCosts.basis === 'modeled-estimate' ? 'modeled estimate' : evaluation.livingCosts.basis}).`,
+      );
+    }
     if (evaluation.lastCheckedAt) {
       texts.push(`Official pages last read on ${formatDate(evaluation.lastCheckedAt)}.`);
     }

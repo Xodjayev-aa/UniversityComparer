@@ -25,10 +25,21 @@ export function CoveragePage() {
 
       {coverage ? (
         <>
-          <Notice tone="info" title={`Directory data as of ${formatDate(coverage.directoryAsOf)}`}>
+          <Notice tone="info" title="Dataset created & last updated">
             <p>
-              This page was generated {formatDateTime(coverage.generatedAt)} ({sourceAge(coverage.generatedAt.slice(0, 10)).toLowerCase()}).
-              “Generated” describes this build, not the currency of every linked page.
+              <strong>Dataset created:</strong> {formatDateTime(coverage.generatedAt)} (
+              {sourceAge(coverage.generatedAt.slice(0, 10)).toLowerCase()}) — when this snapshot build was generated.
+              <br />
+              <strong>Directory snapshot:</strong> {formatDate(coverage.directoryAsOf)} — the registry release the
+              build was made from.
+              <br />
+              <strong>Last updated:</strong>{' '}
+              {formatDateTime(
+                [coverage.generatedAt, ...coverage.updateHistory.map((entry) => entry.at)].filter(Boolean).sort().pop() ??
+                  coverage.generatedAt,
+              )}{' '}
+              — the most recent recorded data refresh (see update history below). “Created” describes this snapshot,
+              not the currency of every linked page.
             </p>
           </Notice>
 
@@ -94,6 +105,27 @@ export function CoveragePage() {
                 <dt>Curated facts</dt>
                 <dd>{formatNumber(coverage.totals.curatedFacts)}</dd>
                 <span>individual sourced claims</span>
+              </div>
+              <div className="stat">
+                <dt>Living-cost profiles</dt>
+                <dd>{formatNumber(coverage.totals.recordsWithLivingCosts)}</dd>
+                <span>
+                  {formatNumber(coverage.totals.verifiedLivingCosts)} source-checked ·{' '}
+                  {formatNumber(coverage.totals.modeledLivingCosts)} modeled estimates
+                </span>
+              </div>
+              <div className="stat">
+                <dt>Lineage records</dt>
+                <dd>{formatNumber(coverage.totals.recordsWithLineage)}</dd>
+                <span>
+                  {formatNumber(coverage.totals.registryReportedParents)} registry-reported ·{' '}
+                  {formatNumber(coverage.totals.recordsWithLineage - coverage.totals.registryReportedParents)} name-grouping hints
+                </span>
+              </div>
+              <div className="stat">
+                <dt>OpenAlex-linked records</dt>
+                <dd>{formatNumber(coverage.totals.openalexRecords)}</dd>
+                <span>institutions matched to OpenAlex works/authors</span>
               </div>
             </dl>
           </section>

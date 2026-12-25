@@ -12,7 +12,12 @@ import {
 import { compareInstitutions, DEFAULT_COMPARE_OPTIONS } from '../lib/compare';
 import { relativeSaved } from '../lib/format';
 import { EmptyBlock, Notice } from '../components/States';
-import { VerificationBadge } from '../components/Badge';
+import { CostBasisBadge, VerificationBadge } from '../components/Badge';
+import { CostPrefsBar } from '../components/CostComponents';
+import { SaveCheckpoint } from '../components/SaveCheckpoint';
+import { formatMoney } from '../lib/format';
+import { convertRange } from '../../shared/fx';
+import { useCostPreferences } from '../lib/preferences';
 
 export function ShortlistPage() {
   usePageTitle('Saved shortlist');
@@ -21,6 +26,7 @@ export function ShortlistPage() {
   const [notesOpenFor, setNotesOpenFor] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [includeNotes, setIncludeNotes] = useState(false);
+  const prefs = useCostPreferences();
 
   const savedWithFull = useMemo(
     () => shortlist.items.filter((item): item is typeof item & { full: Institution } => Boolean(item.full)),
@@ -114,6 +120,13 @@ export function ShortlistPage() {
           </span>
         </label>
         <div className="compare-actions">
+          <CostPrefsBar compact />
+          <SaveCheckpoint
+            kind="shortlist"
+            targetPath="/shortlist"
+            suggestedName={shortlist.items.length > 0 ? `Shortlist (${shortlist.items.length})` : 'Empty shortlist'}
+            institutions={shortlist.items.map((item) => ({ id: item.id, name: item.summary.name }))}
+          />
           <button type="button" className="button button--secondary button--small" onClick={exportCsv}>
             Export CSV
           </button>
@@ -169,6 +182,23 @@ export function ShortlistPage() {
                     {item.full ? 'Full public snapshot stored' : 'Summary only'}
                   </span>
                 </div>
+                {item.summary.livingAnnualUsd ? (
+                  <p className="cell-note shortlist-costs">
+                    Est. living {formatMoney(item.summary.livingAnnualUsd.min, item.summary.livingAnnualUsd.currency)}
+                    {item.summary.livingAnnualUsd.max !== item.summary.livingAnnualUsd.min
+                      ? `–${formatMoney(item.summary.livingAnnualUsd.max, item.summary.livingAnnualUsd.currency).replace(`${item.summary.livingAnnualUsd.currency} `, '')}`
+                      : ''}/yr{' '}
+                    <CostBasisBadge basis={item.summary.livingCosts?.basis ?? 'modeled-estimate'} compact />
+                    {prefs.currency !== 'local' && prefs.currency !== 'USD'
+                      ? (() => {
+                          const converted = convertRange(item.summary.livingAnnualUsd, prefs.currency);
+                          return converted ? (
+                            <span> ≈ {formatMoney(converted.min, converted.currency)}{converted.max !== converted.min ? `–${formatMoney(converted.max, converted.currency).replace(`${converted.currency} `, '')}` : ''} (indicative FX)</span>
+                          ) : null;
+                        })()
+                      : null}
+                  </p>
+                ) : null}
               </div>
               <div className="shortlist-item__actions">
                 <Link className="button button--secondary button--small" to={`/university/${item.id}`}>

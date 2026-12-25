@@ -64,7 +64,9 @@ export type ScopeBasis =
   | 'ror-education'
   | 'hipo-directory'
   | 'hipo-ror'
-  | 'source-checked';
+  | 'source-checked'
+  | 'openalex'
+  | 'openalex-ror';
 
 export interface CountryRef {
   /** ISO 3166-1 alpha-2, uppercase. */
@@ -93,7 +95,7 @@ export interface SourceRef {
 export interface LocalName {
   lang: string;
   value: string;
-  source: 'ror' | 'hipo' | 'official';
+  source: 'ror' | 'hipo' | 'official' | 'openalex';
   /** e.g. "label", "alias", "acronym". */
   type: string;
 }
@@ -114,7 +116,7 @@ export interface Location {
   latitude: number | null;
   longitude: number | null;
   role: 'primary' | 'additional';
-  source: 'ror' | 'hipo' | 'official';
+  source: 'ror' | 'hipo' | 'official' | 'openalex';
 }
 
 export interface Campus {
@@ -132,6 +134,119 @@ export interface FeeAmount {
   max: number | null;
   /** ISO 4217 code, uppercase. Original currency — no conversion is applied. */
   currency: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * Living-cost profile (housing / food / environment).
+ *
+ * Tuition FeeFacts above stay source-checked only and are never converted
+ * for ranking. Living costs are a separate layer with their own basis:
+ *  - 'source-checked': figures read on an official page (see `source`).
+ *  - 'reported':       figures reported by an institution/authority feed
+ *                      but not read page-by-page by UniScope editors.
+ *  - 'modeled-estimate': deterministic estimate from the published UniScope
+ *                      living-cost model (country band, city tier, region
+ *                      fallback). Ranges are deliberately wide. A modeled
+ *                      figure must never be presented as a quoted price.
+ * ------------------------------------------------------------------ */
+
+export type CostBasis = 'source-checked' | 'reported' | 'modeled-estimate';
+
+export interface CostRange {
+  min: number;
+  max: number;
+  /** ISO 4217 code, uppercase. */
+  currency: string;
+}
+
+export interface LivingCostProfile {
+  /** ISO 4217 code the amounts are expressed in (usually the local currency). */
+  currency: string;
+  basis: CostBasis;
+  /**
+   * Model version for modeled estimates (or a short methodology label for
+   * source-checked/reported figures). The human-readable methodology text
+   * lives in shared/livingCosts.ts keyed by this value, so the studio does
+   * not repeat a long string on every record.
+   */
+  methodology: string;
+  /** ISO date the estimate/figure was produced or read. */
+  modeledAt: string;
+  /** e.g. "2026/27". */
+  academicYear: string;
+  housing: {
+    /** On-campus dormitory, monthly. Null when not estimated/reported. */
+    dormMonthly: CostRange | null;
+    /** Off-campus rental share, monthly. Null when not estimated/reported. */
+    rentalMonthly: CostRange | null;
+    notes: string | null;
+  };
+  food: {
+    /** Campus meal plan, monthly. Null when not estimated/reported. */
+    mealPlanMonthly: CostRange | null;
+    /** Groceries + casual dining self-catering, monthly. */
+    groceriesMonthly: CostRange | null;
+    notes: string | null;
+  };
+  environment: {
+    /** Utilities, heating/cooling, internet share, monthly. */
+    utilitiesMonthly: CostRange | null;
+    /** Local public transit pass/estimate, monthly. */
+    transportMonthly: CostRange | null;
+    /** Cost-of-living index, world = 100. Null when not modeled. */
+    costOfLivingIndex: number | null;
+    climateNotes: string[];
+    notes: string | null;
+  };
+  /** Present only for source-checked / reported figures. */
+  source: SourceRef | null;
+}
+
+/** Compact summary of a living-cost profile for lists and search results. */
+export interface LivingCostSummary {
+  currency: string;
+  basis: CostBasis;
+  methodology: string;
+  modeledAt: string;
+  /** Which monthly housing option the annual estimate below uses. */
+  housingMonthly: CostRange | null;
+  foodMonthly: CostRange | null;
+  environmentMonthly: CostRange | null;
+  costOfLivingIndex: number | null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Institutional lineage ("checkpoint x lineage"): where an institution
+ * sits in a system, and which registry reported that relationship.
+ * ------------------------------------------------------------------ */
+
+export type LineageBasis = 'registry-reported' | 'name-grouping';
+export type LineageClassification = 'main' | 'campus' | 'affiliated';
+
+export interface LineageRef {
+  institutionId: string | null;
+  name: string;
+  rorId: string | null;
+  openAlexId: string | null;
+}
+
+export interface InstitutionLineage {
+  /** Registry-reported or name-inferred parent organisation, if any. */
+  parent: LineageRef | null;
+  /** ROR id URL of the parent when a registry reports one (for resolution). */
+  parentRorId: string | null;
+  /** University system / family name (e.g. "University of California"). */
+  systemName: string | null;
+  systemBasis: LineageBasis | null;
+  classification: LineageClassification;
+  /**
+   * Branch/campus/sibling institutions. Filled by the server from the
+   * dataset-wide index (children of a registry parent, or members of the
+   * same name-grouped system). Stored records keep this empty.
+   */
+  branches: LineageRef[];
+  /** Affiliated bodies reported by a registry (e.g. associated institutions). */
+  affiliated: LineageRef[];
 }
 
 export interface FeeFact {
@@ -264,6 +379,8 @@ export interface InstitutionVerification {
 export interface ListingInfo {
   hipo: boolean;
   ror: boolean;
+  /** Present on OpenAlex-sourced records; absent/false on older builds. */
+  openalex?: boolean;
   curated: boolean;
   scopeBasis: ScopeBasis;
   /** Plain-language explanation of how the record entered the dataset. */
@@ -299,6 +416,15 @@ export interface Institution {
   verification: InstitutionVerification;
   sources: SourceRef[];
   dataNotes: string[];
+  /**
+   * Structured housing/food/environment costs. Absent on builds before the
+   * living-cost layer; the server and UI derive a modeled profile from
+   * country/city when absent so every profile still shows cost context.
+   * Never invent a source-checked figure here — basis says which is which.
+   */
+  livingCosts?: LivingCostProfile | null;
+  /** Parent/system/branch lineage when a registry or name grouping reports it. */
+  lineage?: InstitutionLineage | null;
 }
 
 export interface InstitutionSummary {
@@ -321,12 +447,25 @@ export interface InstitutionSummary {
   hasRecognition: boolean;
   /** Which field matched the query: name, alternate name, city, country... */
   matchedOn: string | null;
+  /** Institution kind, repeated for list filtering without a second fetch. */
+  kind?: InstitutionKind;
+  /** Derived filter tags (kind, source-checked, has-fees, region slug…). */
+  tags?: string[];
+  /** Cheapest/most-expensive annual tuition facts, when any exist. */
+  tuitionAnnualRange?: CostRange | null;
+  /** Living-cost summary (full profile is on the detail record). */
+  livingCosts?: LivingCostSummary | null;
+  /** Modeled annual living-cost range in USD (9-month academic year). */
+  livingAnnualUsd?: CostRange | null;
+  lineage?: InstitutionLineage | null;
 }
 
 export interface SearchWithheld {
   programDataUnknown: number;
   feeDataUnknown: number;
   languageUnknown: number;
+  /** Records excluded by a living-cost range filter with no usable estimate. */
+  costDataUnknown: number;
 }
 
 export interface SearchResponse {
@@ -352,6 +491,8 @@ export interface Facets {
   subjects: Array<{ id: string; label: string; programCount: number; institutionCount: number }>;
   languages: Array<{ code: string; label: string; programCount: number }>;
   degreeLevels: Array<{ id: DegreeLevel; label: string; programCount: number }>;
+  kinds: Array<{ id: InstitutionKind; label: string; count: number }>;
+  tags: Array<{ id: string; label: string; count: number }>;
   totals: CoverageStats['totals'];
 }
 
@@ -402,6 +543,17 @@ export interface CoverageStats {
     officialSourceDomains: number;
     recordsWithRecognition: number;
     recordsWithFeeFacts: number;
+    /** Records carrying a structured living-cost profile (any basis). */
+    recordsWithLivingCosts: number;
+    /** Of those, modeled estimates vs source-checked/reported figures. */
+    modeledLivingCosts: number;
+    verifiedLivingCosts: number;
+    /** Records with any lineage (parent/system) information. */
+    recordsWithLineage: number;
+    /** Records whose parent was reported by a registry (not name-inferred). */
+    registryReportedParents: number;
+    /** Records sourced from OpenAlex (0 until the OpenAlex ingest runs). */
+    openalexRecords: number;
   };
   countries: CountryCoverage[];
   gaps: string[];
